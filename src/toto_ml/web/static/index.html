@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SG Pools TOTO 6/49 — ML & Randomness Lab</title>
+  <meta name="description" content="Statistical randomness audit, leak-free walk-forward ML backtesting, and diversified ticket generation for Singapore Pools TOTO 6/49." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">49</div>
+        <div>
+          <h1 class="brand-title">SG Pools TOTO ML Lab</h1>
+          <p class="brand-subtitle">6/49 Randomness Audit · Walk-Forward Backtest · Diversified Sampler</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Dashboard sections">
+        <button class="nav-tab active" data-tab="overview" role="tab" aria-selected="true" id="tab-overview">Overview &amp; Data</button>
+        <button class="nav-tab" data-tab="audit" role="tab" aria-selected="false" id="tab-audit">Randomness Audit</button>
+        <button class="nav-tab" data-tab="backtest" role="tab" aria-selected="false" id="tab-backtest">Model Backtest</button>
+        <button class="nav-tab" data-tab="generator" role="tab" aria-selected="false" id="tab-generator">Ticket Generator</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <aside class="reality-banner" aria-label="Statistical note">
+      <span class="reality-label">Statistical Ground Truth</span>
+      <p>
+        Singapore Pools TOTO draws 6 main + 1 additional ball from 1–49 without replacement.
+        No ML model can reliably beat uniform chance (<span class="mono">6/49 = 12.24%</span>) on hit rate—this lab tests
+        historical draws for bias, benchmarks every model honestly out-of-sample against Uniform Random, and explores payout-split avoidance.
+      </p>
+    </aside>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- TAB 1: OVERVIEW & DATA -->
+    <section id="panel-overview" class="tab-panel active">
+      <div class="kpi-grid" id="overview-kpis">
+        <article class="kpi-card">
+          <span class="kpi-label">Modern 6/49 Draws</span>
+          <strong class="kpi-value mono" id="kpi-total-draws">—</strong>
+          <span class="kpi-meta" id="kpi-date-range">Loading…</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Draws with Official Payouts</span>
+          <strong class="kpi-value mono" id="kpi-prize-draws">—</strong>
+          <span class="kpi-meta">Real Group 1–7 winning shares</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Latest Draw</span>
+          <strong class="kpi-value mono" id="kpi-latest-draw">—</strong>
+          <span class="kpi-meta" id="kpi-latest-date">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Latest Group 1 Pool</span>
+          <strong class="kpi-value mono" id="kpi-latest-pool">—</strong>
+          <span class="kpi-meta" id="kpi-sync-status">—</span>
+        </article>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Data Pipeline &amp; Synchronization</h2>
+            <p class="panel-desc">SQLite database seeded from the 6/49 archive (Oct 2014+) and synced live with Singapore Pools official endpoints.</p>
+          </div>
+          <div class="action-row">
+            <button id="btn-sync-sg" class="btn btn-primary">Sync Latest SG Pools</button>
+            <button id="btn-sync-full" class="btn btn-secondary">Full Archive + SG Sync</button>
+            <a href="/api/export-csv" class="btn btn-ghost" download>Export CSV</a>
+            <label class="btn btn-ghost file-btn" for="csv-upload-input">
+              Import CSV
+              <input type="file" id="csv-upload-input" accept=".csv,text/csv" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Recent Official 6/49 Draws</h2>
+            <p class="panel-desc">Six sorted main winning balls plus the Additional Number used for Groups 2, 4, and 6.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Draw #</th>
+                <th>Date</th>
+                <th>Winning Numbers</th>
+                <th>Add.</th>
+                <th class="num">Group 1 Pool</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody id="recent-draws-body">
+              <tr><td colspan="6" class="empty-cell">Loading draws…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RANDOMNESS AUDIT -->
+    <section id="panel-audit" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Statistical Randomness &amp; Bias Audit</h2>
+            <p class="panel-desc" id="audit-subtitle">Hypothesis tests across the entire modern 6/49 draw archive (α = 0.05).</p>
+          </div>
+          <div class="verdict-wrap">
+            <span id="audit-verdict-badge" class="status-badge">Running…</span>
+            <button id="btn-refresh-audit" class="btn btn-secondary">Recompute Audit</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Statistical Test</th>
+                <th class="num">Statistic</th>
+                <th class="num">p-value</th>
+                <th>Interpretation</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tests-body">
+              <tr><td colspan="5" class="empty-cell">Select tab or click Recompute Audit…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Ball 1–49 Frequency vs. Uniform Expectation</h3>
+              <p class="panel-desc">Dashed bands show ±1.96σ around expected count. Notice natural random spread across 49 balls.</p>
+            </div>
+          </div>
+          <div id="chart-ball-freq" class="plot-box"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Draw Sum Distribution vs. Theoretical Bell Curve</h3>
+              <p class="panel-desc">Theoretical mean 150.0, standard deviation 32.79 for 6-of-49 draws without replacement.</p>
+            </div>
+          </div>
+          <div id="chart-sum-dist" class="plot-box"></div>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>49×49 Pair Co-Occurrence Lift Matrix</h3>
+              <p class="panel-desc" id="pair-fdr-caption">Comparing raw p-values against Benjamini-Hochberg FDR across all 1,176 pairs.</p>
+            </div>
+          </div>
+          <div id="chart-pair-heatmap" class="plot-box plot-tall"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Top Apparent Pairs (Raw p vs. BH-FDR q)</h3>
+              <p class="panel-desc">Even "hot" pairs typically lose significance once multiple testing across 1,176 pairs is accounted for.</p>
+            </div>
+          </div>
+          <div class="table-wrap compact-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Pair</th>
+                  <th class="num">Obs / Exp</th>
+                  <th class="num">Lift</th>
+                  <th class="num">z-score</th>
+                  <th class="num">Raw p</th>
+                  <th class="num">FDR q</th>
+                </tr>
+              </thead>
+              <tbody id="top-pairs-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Year-over-Year Distribution Drift (2014–Present)</h3>
+            <p class="panel-desc">Annual mean draw sum, odd-number ratio, and high-number (≥25) ratio across calendar years.</p>
+          </div>
+        </div>
+        <div id="chart-yoy-drift" class="plot-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL BACKTEST -->
+    <section id="panel-backtest" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h2>Expanding-Window Walk-Forward Backtest</h2>
+            <p class="panel-desc" id="bt-meta-line">Leak-free out-of-sample evaluation with periodic retraining for LightGBM &amp; PyTorch Causal Transformer, averaged across 3 random seeds.</p>
+          </div>
+        </div>
+
+        <form id="backtest-form" class="inline-controls">
+          <label class="field">
+            <span>Eval Draws</span>
+            <input type="number" id="bt-eval-draws" value="250" min="30" max="600" />
+          </label>
+          <label class="field">
+            <span>Retrain Stride</span>
+            <input type="number" id="bt-stride" value="20" min="1" max="100" />
+          </label>
+          <label class="field">
+            <span>Tickets / Draw</span>
+            <input type="number" id="bt-tickets" value="5" min="1" max="20" />
+          </label>
+          <label class="field">
+            <span>Temperature</span>
+            <input type="number" id="bt-temp" value="1.0" min="0.2" max="2.5" step="0.1" />
+          </label>
+          <label class="field">
+            <span>Max Overlap</span>
+            <input type="number" id="bt-overlap" value="2" min="0" max="5" />
+          </label>
+          <button type="submit" id="btn-run-backtest" class="btn btn-primary">Run Walk-Forward Backtest</button>
+        </form>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Model Leaderboard vs. Uniform Random Baseline</h3>
+            <p class="panel-desc" id="bt-theory-line">Lower Log-Loss / Brier = better probability calibration. Dilution-aware Group 1–7 payouts at S$1/ticket.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Family</th>
+                <th class="num">Log-Loss</th>
+                <th class="num">Brier</th>
+                <th class="num">Avg Match</th>
+                <th class="num">3+ Hit %</th>
+                <th class="num">Uniq.</th>
+                <th class="num">Net P&amp;L (S$)</th>
+                <th class="num">ROI %</th>
+                <th class="num">p vs Rand</th>
+                <th>Edge?</th>
+              </tr>
+            </thead>
+            <tbody id="backtest-leaderboard-body">
+              <tr><td colspan="11" class="empty-cell">Loading backtest results…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Cumulative Net P&amp;L Curves (SGD)</h3>
+              <p class="panel-desc">Mean cumulative bankroll trajectory per model across evaluated draws (S$1/ticket).</p>
+            </div>
+          </div>
+          <div id="chart-equity-curves" class="plot-box"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Probability Calibration (Binary Log-Loss)</h3>
+              <p class="panel-desc">Dashed reference line marks the exact theoretical uniform log-loss (0.37178).</p>
+            </div>
+          </div>
+          <div id="chart-calibration" class="plot-box"></div>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <div>
+            <h3>Prize Group Hit Breakdown (Average Hits Across Seeds)</h3>
+            <p class="panel-desc">Group 7 (3 matches, S$10), Group 6 (3+Add, S$25), Group 5 (4 matches, S$50), and pari-mutuel Groups 1–4.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num">G1 (6)</th>
+                <th class="num">G2 (5+A)</th>
+                <th class="num">G3 (5)</th>
+                <th class="num">G4 (4+A)</th>
+                <th class="num">G5 (4)</th>
+                <th class="num">G6 (3+A)</th>
+                <th class="num">G7 (3)</th>
+                <th class="num">Runtime</th>
+              </tr>
+            </thead>
+            <tbody id="backtest-tiers-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TICKET GENERATOR -->
+    <section id="panel-generator" class="tab-panel">
+      <div class="generator-layout">
+        <div class="panel-card controls-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Ticket Generator Controls</h2>
+              <p class="panel-desc">Select a single model or build a weighted ensemble with optional Anti-Popularity overlay.</p>
+            </div>
+          </div>
+
+          <div class="mode-toggle" role="group" aria-label="Selection mode">
+            <button type="button" id="mode-single" class="seg-btn active">Single Model</button>
+            <button type="button" id="mode-ensemble" class="seg-btn">Weighted Ensemble</button>
+          </div>
+
+          <div id="single-model-group" class="control-block">
+            <label class="field full">
+              <span>Model</span>
+              <select id="gen-single-model"></select>
+            </label>
+          </div>
+
+          <div id="ensemble-weights-group" class="control-block hidden">
+            <p class="mini-label">Model Weights (auto-normalized)</p>
+            <div id="ensemble-sliders" class="weight-list"></div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="slider-block">
+            <div class="slider-top">
+              <label for="gen-anti-pop">Anti-Popularity Overlay</label>
+              <span class="mono" id="val-anti-pop">25%</span>
+            </div>
+            <input type="range" id="gen-anti-pop" min="0" max="100" step="5" value="25" />
+            <p class="slider-hint">Penalizes birthday numbers (1–31) &amp; popular digits to reduce jackpot splitting.</p>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="gen-avoid-patterns" checked />
+            <span>Reject arithmetic sequences &amp; all-birthday (≤31) tickets</span>
+          </label>
+
+          <div class="divider"></div>
+
+          <div class="slider-block">
+            <div class="slider-top">
+              <label for="gen-n-tickets">Number of Ordinary Tickets (N)</label>
+              <span class="mono" id="val-n-tickets">5</span>
+            </div>
+            <input type="range" id="gen-n-tickets" min="1" max="20" step="1" value="5" />
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-top">
+              <label for="gen-temp">Sampling Temperature</label>
+              <span class="mono" id="val-temp">1.0</span>
+            </div>
+            <input type="range" id="gen-temp" min="0.2" max="2.0" step="0.1" value="1.0" />
+            <p class="slider-hint">Lower concentrates on top-ranked balls; higher increases diversity toward uniform.</p>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-top">
+              <label for="gen-overlap">Max Pairwise Overlap</label>
+              <span class="mono" id="val-overlap">2 balls</span>
+            </div>
+            <input type="range" id="gen-overlap" min="0" max="5" step="1" value="2" />
+          </div>
+
+          <div class="seed-row">
+            <label class="field full">
+              <span>Optional Seed (blank = fresh random)</span>
+              <input type="number" id="gen-seed" placeholder="e.g. 2026" />
+            </label>
+          </div>
+
+          <button type="button" id="btn-generate" class="btn btn-primary btn-full">Generate Diversified Tickets</button>
+        </div>
+
+        <div class="generator-output">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 id="gen-output-title">Generated Ordinary 6/49 Portfolio</h2>
+                <p class="panel-desc" id="gen-output-meta">Click Generate to fit models on all 6/49 draws and sample diversified tickets.</p>
+              </div>
+              <button type="button" id="btn-copy-tickets" class="btn btn-ghost">Copy Numbers</button>
+            </div>
+            <div id="tickets-list" class="tickets-grid">
+              <p class="empty-cell">No tickets generated yet.</p>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3>Active Ball Probability Profile (1–49)</h3>
+                <p class="panel-desc">Calibrated next-draw marginal probability per ball (sum = 6.0) vs. uniform 12.24% baseline.</p>
+              </div>
+            </div>
+            <div id="chart-next-probs" class="plot-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
