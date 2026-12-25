@@ -75,16 +75,16 @@ class CausalTransformerModel(BaseTotoModel):
     model_id = "causal_transformer"
     display_name = "PyTorch Causal Transformer"
     family = "Deep Learning"
-    description = "2-layer causal self-attention Transformer encoder over rolling 24-draw multi-hot & additional-number sequences."
+    description = "2-layer causal self-attention Transformer encoder over rolling 16-draw multi-hot & additional-number sequences."
     needs_periodic_retrain = True
 
     def __init__(
         self,
-        seq_len: int = 24,
-        d_model: int = 48,
+        seq_len: int = 16,
+        d_model: int = 32,
         nhead: int = 4,
         num_layers: int = 2,
-        epochs: int = 10,
+        epochs: int = 8,
         batch_size: int = 128,
         lr: float = 2.0e-3,
         seed: int = 42,
@@ -111,7 +111,7 @@ class CausalTransformerModel(BaseTotoModel):
 
         torch.manual_seed(self.seed)
         np.random.seed(self.seed)
-        torch.set_num_threads(min(4, max(1, torch.get_num_threads())))
+        torch.set_num_threads(2)
 
         tokens = _build_draw_tokens(history, end_idx)  # (end_idx, 101)
         targets = history.presence[:end_idx]  # (end_idx, 49)

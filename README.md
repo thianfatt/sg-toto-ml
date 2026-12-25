@@ -23,7 +23,7 @@ An experimental machine learning, statistical randomness audit, leak-free walk-f
   4. `markov_cooc` — Smoothed Markov transition & pair co-occurrence model
   5. `logistic_regression` — L2-regularized tabular Logistic Regression over 20 leak-free features
   6. `lightgbm` — Regularized LightGBM gradient-boosted trees
-  7. `causal_transformer` — 2-layer PyTorch Causal Transformer Encoder over 32-draw sequences
+  7. `causal_transformer` — 2-layer PyTorch Causal Transformer Encoder over 16-draw sequences
   8. `anti_popularity` — Game-theoretic payout-split strategy penalizing 1–31 birthdays & popular digits
 - **Expanding-Window Walk-Forward Backtest (`toto-ml backtest`)**
   - Strictly leak-free evaluation over the last 250 draws with periodic retraining (default stride: 20 draws) for LightGBM & PyTorch and multi-seed averaging.
