@@ -378,6 +378,15 @@
 
           <div class="divider"></div>
 
+          <p class="mini-label">Generation Strategy</p>
+          <div class="mode-toggle" role="group" aria-label="Generation strategy">
+            <button type="button" id="strat-probabilistic" class="seg-btn active">Probabilistic</button>
+            <button type="button" id="strat-deterministic" class="seg-btn">Deterministic Top-6</button>
+          </div>
+          <p id="det-mode-hint" class="slider-hint hidden" style="margin-bottom: 12px;">
+            Ticket #01 selects the exact Top-6 highest-probability balls; Tickets #02–#N select the next highest-scoring combinations respecting Max Overlap.
+          </p>
+
           <div class="slider-block">
             <div class="slider-top">
               <label for="gen-n-tickets">Number of Ordinary Tickets (N)</label>
@@ -386,7 +395,7 @@
             <input type="range" id="gen-n-tickets" min="1" max="20" step="1" value="5" />
           </div>
 
-          <div class="slider-block">
+          <div id="temp-control-block" class="slider-block">
             <div class="slider-top">
               <label for="gen-temp">Sampling Temperature</label>
               <span class="mono" id="val-temp">1.0</span>
@@ -403,7 +412,7 @@
             <input type="range" id="gen-overlap" min="0" max="5" step="1" value="2" />
           </div>
 
-          <div class="seed-row">
+          <div id="seed-control-block" class="seed-row">
             <label class="field full">
               <span>Optional Seed (blank = fresh random)</span>
               <input type="number" id="gen-seed" placeholder="e.g. 2026" />

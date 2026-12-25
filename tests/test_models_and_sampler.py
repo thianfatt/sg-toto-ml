@@ -10,7 +10,7 @@ import pytest
 
 from toto_ml.models.base import DrawHistory, build_feature_tensor
 from toto_ml.models.registry import MODEL_FACTORIES, blend_probabilities, create_model
-from toto_ml.sampling.generator import sample_diversified_tickets
+from toto_ml.sampling.generator import generate_deterministic_top_tickets, sample_diversified_tickets
 
 
 def _synthetic_history(n: int = 90, seed: int = 11) -> DrawHistory:
@@ -117,3 +117,28 @@ def test_diversified_ticket_sampler_respects_constraints():
         probs, n_tickets=6, temperature=1.0, max_overlap=1, avoid_popular_patterns=True, seed=2026
     )
     assert [t["numbers"] for t in tickets] == [t["numbers"] for t in tickets_repeat]
+
+
+def test_deterministic_top_tickets_exact_ranking_and_overlap():
+    # Give balls 49, 48, 47, ... strictly decreasing probabilities (ball 49 highest)
+    probs = np.linspace(0.05, 0.20, 49)
+    probs = probs * (6.0 / probs.sum())
+
+    # Ticket #1 must be exact top-6: [44, 45, 46, 47, 48, 49]
+    # Ticket #2 with max_overlap=2 must share top-2 (48, 49) + next 4 highest (40, 41, 42, 43)
+    tickets = generate_deterministic_top_tickets(probs, n_tickets=3, max_overlap=2, avoid_popular_patterns=False)
+    assert len(tickets) == 3
+    assert tickets[0]["numbers"] == [44, 45, 46, 47, 48, 49]
+    assert tickets[1]["numbers"] == [40, 41, 42, 43, 48, 49]
+    assert len(set(tickets[0]["numbers"]) & set(tickets[1]["numbers"])) == 2
+    assert len(set(tickets[0]["numbers"]) & set(tickets[2]["numbers"])) <= 2
+    assert len(set(tickets[1]["numbers"]) & set(tickets[2]["numbers"])) <= 2
+
+    # Disjoint mode (max_overlap=0) should pick consecutive 6-ball blocks from top
+    disjoint = generate_deterministic_top_tickets(probs, n_tickets=2, max_overlap=0, avoid_popular_patterns=False)
+    assert disjoint[0]["numbers"] == [44, 45, 46, 47, 48, 49]
+    assert disjoint[1]["numbers"] == [38, 39, 40, 41, 42, 43]
+
+    # Exact repeatability across calls (no RNG)
+    repeat = generate_deterministic_top_tickets(probs, n_tickets=3, max_overlap=2, avoid_popular_patterns=False)
+    assert [t["numbers"] for t in tickets] == [t["numbers"] for t in repeat]

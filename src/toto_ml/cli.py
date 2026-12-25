@@ -21,7 +21,7 @@ from toto_ml.data.storage import TotoDatabase
 from toto_ml.data.sync import sync_all
 from toto_ml.models.base import DrawHistory, build_feature_tensor
 from toto_ml.models.registry import MODEL_FACTORIES, blend_probabilities, create_model
-from toto_ml.sampling.generator import sample_diversified_tickets
+from toto_ml.sampling.generator import generate_deterministic_top_tickets, sample_diversified_tickets
 
 
 def _cmd_sync(args: argparse.Namespace) -> None:
@@ -121,23 +121,44 @@ def _cmd_predict(args: argparse.Namespace) -> None:
         model_probs[mid] = m.predict_proba(history, target_idx=len(history), feature_tensor=feats)
 
     blended = blend_probabilities(model_probs, weights, anti_popularity_strength=args.anti_pop)
-    tickets = sample_diversified_tickets(
-        blended,
-        n_tickets=args.tickets,
-        temperature=args.temperature,
-        max_overlap=args.max_overlap,
-        avoid_popular_patterns=args.avoid_popular,
-        seed=args.seed,
-    )
+    if args.deterministic:
+        tickets = generate_deterministic_top_tickets(
+            blended,
+            n_tickets=args.tickets,
+            max_overlap=args.max_overlap,
+            avoid_popular_patterns=args.avoid_popular,
+        )
+        mode_desc = "Deterministic Top-6"
+    else:
+        tickets = sample_diversified_tickets(
+            blended,
+            n_tickets=args.tickets,
+            temperature=args.temperature,
+            max_overlap=args.max_overlap,
+            avoid_popular_patterns=args.avoid_popular,
+            seed=args.seed,
+        )
+        mode_desc = f"Probabilistic (Temp: {args.temperature})"
     if args.json:
-        print(json.dumps({"next_draw": int(history.draw_numbers[-1]) + 1, "tickets": tickets}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "next_draw": int(history.draw_numbers[-1]) + 1,
+                    "sampling_mode": "deterministic_top" if args.deterministic else "probabilistic",
+                    "tickets": tickets,
+                },
+                indent=2,
+            )
+        )
         return
 
     print(
         f"\nGenerated {len(tickets)} Ordinary 6/49 Tickets for Next Draw "
         f"(after #{history.draw_numbers[-1]} on {history.draw_dates[-1]})"
     )
-    print(f"Weights: {weights} | Anti-Popularity Overlay: {args.anti_pop:.0%} | Temp: {args.temperature} | Max Overlap: {args.max_overlap}\n")
+    print(
+        f"Mode: {mode_desc} | Weights: {weights} | Anti-Popularity Overlay: {args.anti_pop:.0%} | Max Overlap: {args.max_overlap}\n"
+    )
     for tk in tickets:
         balls_str = "  ".join(f"{n:02d}" for n in tk["numbers"])
         print(
@@ -183,6 +204,7 @@ def main(argv: list[str] | None = None) -> None:
     p_pred.add_argument("--model", type=str, default="lightgbm", choices=list(MODEL_FACTORIES.keys()))
     p_pred.add_argument("--ensemble", type=str, default=None, help='e.g. "lightgbm:0.5,causal_transformer:0.5"')
     p_pred.add_argument("--anti-pop", type=float, default=0.0, help="Anti-popularity overlay strength (0.0-1.0)")
+    p_pred.add_argument("--deterministic", action="store_true", help="Pick exact highest-probability Top-6 combinations deterministically")
     p_pred.add_argument("--tickets", type=int, default=5)
     p_pred.add_argument("--temperature", type=float, default=1.0)
     p_pred.add_argument("--max-overlap", type=int, default=2)

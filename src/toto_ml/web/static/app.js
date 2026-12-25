@@ -7,6 +7,7 @@ const state = {
   backtest: null,
   lastPrediction: null,
   generatorMode: "single",
+  samplingMode: "probabilistic",
 };
 
 const PLOT_LAYOUT_BASE = {
@@ -614,6 +615,19 @@ function setGeneratorMode(mode) {
   document.getElementById("ensemble-weights-group").classList.toggle("hidden", mode !== "ensemble");
 }
 
+function setSamplingMode(mode) {
+  state.samplingMode = mode;
+  const isDet = mode === "deterministic_top";
+  document.getElementById("strat-probabilistic").classList.toggle("active", !isDet);
+  document.getElementById("strat-deterministic").classList.toggle("active", isDet);
+  document.getElementById("temp-control-block").classList.toggle("hidden", isDet);
+  document.getElementById("seed-control-block").classList.toggle("hidden", isDet);
+  document.getElementById("det-mode-hint").classList.toggle("hidden", !isDet);
+  document.getElementById("btn-generate").textContent = isDet
+    ? "Generate Deterministic Top-6 Tickets"
+    : "Generate Diversified Tickets";
+}
+
 function collectModelWeights() {
   if (state.generatorMode === "single") {
     const id = document.getElementById("gen-single-model").value;
@@ -637,14 +651,16 @@ async function generateTickets() {
       throw new Error("Set at least one model weight above 0%.");
     }
     const seedRaw = document.getElementById("gen-seed").value.trim();
+    const isDet = state.samplingMode === "deterministic_top";
     const payload = {
       weights,
       anti_popularity_strength: Number(document.getElementById("gen-anti-pop").value) / 100.0,
+      sampling_mode: state.samplingMode,
       n_tickets: Number(document.getElementById("gen-n-tickets").value),
       temperature: Number(document.getElementById("gen-temp").value),
       max_overlap: Number(document.getElementById("gen-overlap").value),
       avoid_popular_patterns: document.getElementById("gen-avoid-patterns").checked,
-      seed: seedRaw !== "" ? Number(seedRaw) : null,
+      seed: !isDet && seedRaw !== "" ? Number(seedRaw) : null,
     };
     const data = await apiJson("/api/predict", {
       method: "POST",
@@ -657,18 +673,25 @@ async function generateTickets() {
     showToast(`Generation failed: ${err.message}`, true);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Generate Diversified Tickets";
+    btn.textContent =
+      state.samplingMode === "deterministic_top"
+        ? "Generate Deterministic Top-6 Tickets"
+        : "Generate Diversified Tickets";
   }
 }
 
 function renderGeneratedTickets(data) {
+  const isDet = data.sampling_mode === "deterministic_top";
   document.getElementById("gen-output-title").textContent =
     `Ordinary 6/49 Portfolio for Next Draw #${data.next_draw_number}`;
   const activeSummary = Object.entries(data.active_weights)
     .map(([k, v]) => `${k} (${Math.round(v * 100)}%)`)
     .join(" + ");
+  const modeLabel = isDet
+    ? "Mode: Deterministic Top-6"
+    : `Mode: Probabilistic (T=${Number(document.getElementById("gen-temp").value).toFixed(1)})`;
   document.getElementById("gen-output-meta").textContent =
-    `Trained through Draw #${data.latest_draw_number} (${data.latest_draw_date}) · ${activeSummary} · ` +
+    `Trained through Draw #${data.latest_draw_number} (${data.latest_draw_date}) · ${modeLabel} · ${activeSummary} · ` +
     `Anti-Popularity overlay ${Math.round(data.anti_popularity_strength * 100)}% (green rings = numbers >31).`;
 
   document.getElementById("tickets-list").innerHTML = data.tickets
@@ -680,6 +703,7 @@ function renderGeneratedTickets(data) {
           ${renderBalls(tk.numbers, true)}
         </div>
         <div class="ticket-metrics">
+          <span>Avg Prob <strong>${(tk.mean_ball_prob * 100).toFixed(2)}%</strong></span>
           <span>Sum <strong>${tk.sum}</strong></span>
           <span>Odd <strong>${tk.odd_count}/6</strong></span>
           <span>&gt;31 <strong>${tk.above_31_count}</strong></span>
@@ -697,6 +721,8 @@ function renderNextProbsChart(data) {
   if (typeof Plotly === "undefined") return;
   const bp = data.ball_probabilities;
   const uniformPct = (6 / 49) * 100;
+  const isDet = data.sampling_mode === "deterministic_top";
+  const top6Set = new Set((data.tickets[0]?.numbers) || []);
   Plotly.newPlot(
     "chart-next-probs",
     [
@@ -705,7 +731,10 @@ function renderNextProbsChart(data) {
         y: bp.map((b) => b.pct),
         type: "bar",
         marker: {
-          color: bp.map((b) => (b.number > 31 ? "#137855" : "#25588a")),
+          color: bp.map((b) => {
+            if (isDet && top6Set.has(b.number)) return "#c2352c";
+            return b.number > 31 ? "#137855" : "#25588a";
+          }),
         },
         hovertemplate: "Ball %{x}<br>Prob: %{y:.2f}%<extra></extra>",
       },
@@ -721,7 +750,13 @@ function renderNextProbsChart(data) {
     {
       ...PLOT_LAYOUT_BASE,
       showlegend: false,
-      xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: "Ball Number (1–49; green = >31 non-birthday)", dtick: 4 },
+      xaxis: {
+        ...PLOT_LAYOUT_BASE.xaxis,
+        title: isDet
+          ? "Ball Number (1–49; crimson = Ticket #01 Top-6, green = >31)"
+          : "Ball Number (1–49; green = >31 non-birthday)",
+        dtick: 4,
+      },
       yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: "Marginal Probability (%)" },
     },
     PLOT_CONFIG
@@ -756,6 +791,8 @@ window.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("mode-single").addEventListener("click", () => setGeneratorMode("single"));
   document.getElementById("mode-ensemble").addEventListener("click", () => setGeneratorMode("ensemble"));
+  document.getElementById("strat-probabilistic").addEventListener("click", () => setSamplingMode("probabilistic"));
+  document.getElementById("strat-deterministic").addEventListener("click", () => setSamplingMode("deterministic_top"));
   document.getElementById("btn-generate").addEventListener("click", generateTickets);
   document.getElementById("btn-copy-tickets").addEventListener("click", copyTicketsToClipboard);
 

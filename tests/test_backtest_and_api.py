@@ -109,8 +109,27 @@ def test_fastapi_endpoints(tmp_path):
     )
     assert pred.status_code == 200
     body = pred.json()
+    assert body["sampling_mode"] == "probabilistic"
     assert len(body["tickets"]) == 4
     assert len(body["ball_probabilities"]) == 49
+
+    det_pred = client.post(
+        "/api/predict",
+        json={
+            "weights": {"lightgbm": 0.6, "ewma_hot": 0.4},
+            "anti_popularity_strength": 0.0,
+            "sampling_mode": "deterministic_top",
+            "n_tickets": 3,
+            "max_overlap": 2,
+            "avoid_popular_patterns": False,
+        },
+    )
+    assert det_pred.status_code == 200
+    det_body = det_pred.json()
+    assert det_body["sampling_mode"] == "deterministic_top"
+    assert len(det_body["tickets"]) == 3
+    top6_expected = sorted(b["number"] for b in det_body["top_balls"][:6])
+    assert det_body["tickets"][0]["numbers"] == top6_expected
 
     bt = client.post(
         "/api/backtest/run",

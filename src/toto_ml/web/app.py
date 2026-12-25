@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
+from typing import Literal, Optional
 
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, Response, UploadFile
@@ -24,7 +24,7 @@ from toto_ml.data.storage import TotoDatabase
 from toto_ml.data.sync import sync_all
 from toto_ml.models.base import DrawHistory, build_feature_tensor
 from toto_ml.models.registry import MODEL_FACTORIES, blend_probabilities, create_model, list_model_specs
-from toto_ml.sampling.generator import sample_diversified_tickets
+from toto_ml.sampling.generator import generate_deterministic_top_tickets, sample_diversified_tickets
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -46,6 +46,7 @@ class BacktestRequest(BaseModel):
 class PredictRequest(BaseModel):
     weights: dict[str, float] = Field(default_factory=lambda: {"lightgbm": 1.0})
     anti_popularity_strength: float = Field(default=0.0, ge=0.0, le=1.0)
+    sampling_mode: Literal["probabilistic", "deterministic_top"] = "probabilistic"
     n_tickets: int = Field(default=5, ge=1, le=25)
     temperature: float = Field(default=1.0, ge=0.2, le=2.5)
     max_overlap: int = Field(default=2, ge=0, le=5)
@@ -207,14 +208,22 @@ def create_app(
             weights=req.weights,
             anti_popularity_strength=req.anti_popularity_strength,
         )
-        tickets = sample_diversified_tickets(
-            ball_probs=blended,
-            n_tickets=req.n_tickets,
-            temperature=req.temperature,
-            max_overlap=req.max_overlap,
-            avoid_popular_patterns=req.avoid_popular_patterns,
-            seed=req.seed,
-        )
+        if req.sampling_mode == "deterministic_top":
+            tickets = generate_deterministic_top_tickets(
+                ball_probs=blended,
+                n_tickets=req.n_tickets,
+                max_overlap=req.max_overlap,
+                avoid_popular_patterns=req.avoid_popular_patterns,
+            )
+        else:
+            tickets = sample_diversified_tickets(
+                ball_probs=blended,
+                n_tickets=req.n_tickets,
+                temperature=req.temperature,
+                max_overlap=req.max_overlap,
+                avoid_popular_patterns=req.avoid_popular_patterns,
+                seed=req.seed,
+            )
 
         # Rank top-12 highest probability balls for quick inspection
         ranked_idx = np.argsort(blended)[::-1]
@@ -232,6 +241,7 @@ def create_app(
             "latest_draw_number": int(history.draw_numbers[-1]),
             "latest_draw_date": str(history.draw_dates[-1]),
             "next_draw_number": int(history.draw_numbers[-1]) + 1,
+            "sampling_mode": req.sampling_mode,
             "active_weights": {mid: float(req.weights[mid]) for mid in active_ids},
             "anti_popularity_strength": req.anti_popularity_strength,
             "tickets": tickets,

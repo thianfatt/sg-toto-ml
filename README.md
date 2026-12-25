@@ -30,7 +30,7 @@ An experimental machine learning, statistical randomness audit, leak-free walk-f
   - Scores both **ML calibration** (binary log-loss, Brier score, mean matches, ≥3-match rate, paired p-value vs. Uniform Random) and **SG Pools Group 1–7 ROI** using real historical prize pools with pari-mutuel share dilution (`pool / (existing_winners + 1)`).
 - **Diversified Ticket Generator & Interactive Dashboard (`toto-ml serve`)**
   - FastAPI backend + zero-build modern HTML/CSS/JS + Plotly dashboard.
-  - Choose a single model or custom weighted ensemble, layer on the Anti-Popularity overlay (0–100%), and sample `N` diversified Ordinary tickets with live temperature & max pairwise overlap controls.
+  - Choose a single model or custom weighted ensemble, layer on the Anti-Popularity overlay (0–100%), and switch between **Probabilistic** (temperature-scaled) and **Deterministic Top-6** (exact highest-probability combinations) generation with `N` tickets and max pairwise overlap controls.
 
 ## Quickstart
 
@@ -51,8 +51,9 @@ toto-ml audit
 # 3. Run expanding-window walk-forward backtest (last 250 draws)
 toto-ml backtest --eval-draws 250 --stride 20 --tickets 5
 
-# 4. Generate diversified Ordinary 6/49 tickets from CLI
+# 4. Generate diversified Ordinary 6/49 tickets (probabilistic or --deterministic)
 toto-ml predict --ensemble "lightgbm:0.5,causal_transformer:0.5" --anti-pop 0.3 --tickets 5
+toto-ml predict --model lightgbm --deterministic --tickets 5
 
 # 5. Launch the interactive web dashboard
 toto-ml serve --host 127.0.0.1 --port 8000
