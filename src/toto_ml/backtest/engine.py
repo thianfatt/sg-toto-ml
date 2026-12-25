@@ -218,10 +218,9 @@ def run_walk_forward_backtest(
             m_p = _paired_pvalue(per_model_matches[mid], base_matches)
             row["log_loss_vs_random_p"] = round(ll_p, 4)
             row["matches_vs_random_p"] = round(m_p, 4)
-            # Beats random only if significantly lower log-loss OR significantly higher matches at alpha=0.05
+            # Proper-scoring-rule test: statistically better probability calibration (lower Log-Loss) at alpha=0.05
             row["beats_random_statistically"] = bool(
-                (per_model_ll[mid].mean() < base_ll.mean() and ll_p < 0.05)
-                or (per_model_matches[mid].mean() > base_matches.mean() and m_p < 0.05)
+                per_model_ll[mid].mean() < base_ll.mean() and ll_p < 0.05
             )
         leaderboard.append(row)
 

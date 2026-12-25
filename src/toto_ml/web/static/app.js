@@ -194,6 +194,9 @@ async function loadAudit() {
     state.audit = report;
     renderAudit(report);
   } catch (err) {
+    const badge = document.getElementById("audit-verdict-badge");
+    badge.textContent = "Audit Failed — Retry";
+    badge.className = "status-badge badge-crimson";
     showToast(`Audit error: ${err.message}`, true);
   } finally {
     btn.disabled = false;
@@ -524,31 +527,34 @@ function renderBacktestCharts(bt) {
     traces,
     {
       ...PLOT_LAYOUT_BASE,
-      legend: { orientation: "h", y: -0.25, x: 0, font: { size: 11 } },
-      margin: { t: 14, r: 18, b: 90, l: 64 },
-      xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: "Draw Date" },
+      legend: { orientation: "h", y: -0.36, x: 0, font: { size: 11 } },
+      margin: { t: 16, r: 18, b: 130, l: 66 },
+      xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: { text: "Draw Date", standoff: 10 }, automargin: true },
       yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: "Cumulative Net P&L (S$)" },
     },
     PLOT_CONFIG
   );
 
-  const sorted = [...bt.leaderboard].sort((a, b) => a.log_loss - b.log_loss);
+  const sorted = [...bt.leaderboard].sort((a, b) => b.log_loss - a.log_loss);
   const theoryLL = bt.theoretical_benchmarks.uniform_log_loss;
+  const minLL = Math.min(...sorted.map((r) => r.log_loss));
+  const maxLL = Math.max(...sorted.map((r) => r.log_loss));
   Plotly.newPlot(
     "chart-calibration",
     [
       {
-        x: sorted.map((r) => r.display_name),
-        y: sorted.map((r) => r.log_loss),
+        y: sorted.map((r) => r.display_name),
+        x: sorted.map((r) => r.log_loss),
         type: "bar",
+        orientation: "h",
         marker: {
           color: sorted.map((r) => (r.model_id === "uniform_random" ? "#161a1e" : "#25588a")),
         },
-        hovertemplate: "%{x}<br>Log-Loss: %{y:.5f}<extra></extra>",
+        hovertemplate: "%{y}<br>Log-Loss: %{x:.5f}<extra></extra>",
       },
       {
-        x: [sorted[0].display_name, sorted[sorted.length - 1].display_name],
-        y: [theoryLL, theoryLL],
+        x: [theoryLL, theoryLL],
+        y: [sorted[0].display_name, sorted[sorted.length - 1].display_name],
         type: "scatter",
         mode: "lines",
         line: { color: "#c2352c", width: 2, dash: "dash" },
@@ -558,13 +564,13 @@ function renderBacktestCharts(bt) {
     {
       ...PLOT_LAYOUT_BASE,
       showlegend: false,
-      margin: { t: 14, r: 18, b: 105, l: 60 },
-      xaxis: { ...PLOT_LAYOUT_BASE.xaxis, tickangle: -25 },
-      yaxis: {
-        ...PLOT_LAYOUT_BASE.yaxis,
-        title: "Binary Log-Loss (Lower = Better)",
-        range: [Math.min(...sorted.map((r) => r.log_loss)) - 0.004, Math.max(...sorted.map((r) => r.log_loss)) + 0.004],
+      margin: { t: 16, r: 22, b: 48, l: 175 },
+      xaxis: {
+        ...PLOT_LAYOUT_BASE.xaxis,
+        title: "Binary Log-Loss (Lower = Better; Dashed = Uniform 0.37178)",
+        range: [Math.max(0.35, minLL - 0.002), maxLL + 0.002],
       },
+      yaxis: { ...PLOT_LAYOUT_BASE.yaxis, automargin: true },
     },
     PLOT_CONFIG
   );
