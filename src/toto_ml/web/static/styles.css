@@ -586,6 +586,12 @@ body {
   align-items: start;
 }
 
+.controls-panel,
+.generator-output {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .controls-panel {
   position: sticky;
   top: 84px;
