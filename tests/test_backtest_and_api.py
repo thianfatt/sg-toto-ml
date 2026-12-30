@@ -141,3 +141,60 @@ def test_fastapi_endpoints(tmp_path):
     assert bt.status_code == 200
     assert len(bt.json()["result"]["leaderboard"]) == 3
     assert client.get("/api/backtest").json()["cached"] is True
+
+
+def test_build_static_site_exports_complete_pwa(tmp_path):
+    import json
+    from toto_ml.static_export import build_static_site
+
+    db_path = tmp_path / "static.db"
+    docs_dir = tmp_path / "docs"
+    cache_path = tmp_path / "bt_cache.json"
+    _populate_test_db(TotoDatabase(db_path), n=85)
+
+    res = build_static_site(
+        db_path=db_path,
+        docs_dir=docs_dir,
+        cache_path=cache_path,
+        run_sync=False,
+        run_backtest=True,
+        eval_draws=25,
+        retrain_stride=20,
+        tickets_per_draw=2,
+        model_ids=["uniform_random", "ewma_hot", "lightgbm", "anti_popularity"],
+    )
+    assert res["total_draws"] == 85
+
+    for rel in (
+        "index.html",
+        "styles.css",
+        "app.js",
+        "manifest.webmanifest",
+        "sw.js",
+        ".nojekyll",
+        "icons/icon-192.png",
+        "icons/icon-512.png",
+        "data/summary.json",
+        "data/backtest.json",
+        "data/predictions.json",
+        "data/sg_toto_649_history.csv",
+    ):
+        assert (docs_dir / rel).exists(), f"Missing exported file: {rel}"
+
+    html = (docs_dir / "index.html").read_text(encoding="utf-8")
+    assert 'data-app-mode="static"' in html
+    assert "./styles.css" in html
+    assert "./app.js" in html
+    assert "./manifest.webmanifest" in html
+    assert "/static/" not in html
+
+    # Verify PNG magic header on generated icons
+    assert (docs_dir / "icons/icon-192.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    assert (docs_dir / "icons/icon-512.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+    preds = json.loads((docs_dir / "data/predictions.json").read_text(encoding="utf-8"))
+    assert len(preds["anti_popularity_weights"]) == 49
+    for mid in ("uniform_random", "ewma_hot", "lightgbm", "anti_popularity"):
+        probs = preds["model_probabilities"][mid]
+        assert len(probs) == 49
+        assert abs(sum(probs) - 6.0) < 1e-3

@@ -169,6 +169,32 @@ def _cmd_serve(args: argparse.Namespace) -> None:
     uvicorn.run("toto_ml.web.app:app", host=args.host, port=args.port, reload=args.reload)
 
 
+def _cmd_build_static(args: argparse.Namespace) -> None:
+    from toto_ml.static_export import build_static_site
+
+    model_ids = [m.strip() for m in args.models.split(",")] if args.models else None
+    res = build_static_site(
+        db_path=args.db,
+        docs_dir=args.out_dir,
+        cache_path=args.cache,
+        run_sync=not args.skip_sync,
+        run_backtest=args.force_backtest,
+        eval_draws=args.eval_draws,
+        retrain_stride=args.stride,
+        tickets_per_draw=args.tickets,
+        model_ids=model_ids,
+    )
+    if args.json:
+        print(json.dumps(res, indent=2))
+        return
+    print(f"Exported static Android PWA site to {res['docs_dir']}")
+    print(
+        f"  Draws: {res['total_draws']} (latest #{res['latest_draw_number']} on {res['latest_draw_date']})"
+    )
+    print(f"  Models precomputed: {', '.join(res['models_exported'])}")
+    print("  Next step: git add docs/ && git commit -m 'Update TOTO data' && git push")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="toto-ml",
@@ -209,6 +235,21 @@ def main(argv: list[str] | None = None) -> None:
     p_pred.add_argument("--seed", type=int, default=None)
     p_pred.add_argument("--json", action="store_true")
     p_pred.set_defaults(func=_cmd_predict)
+
+    p_static = sub.add_parser(
+        "build-static",
+        help="Sync draws, fit all models, and export static GitHub Pages / Android PWA site into docs/",
+    )
+    p_static.add_argument("--out-dir", default="docs", help="Output directory for static site (default: docs)")
+    p_static.add_argument("--skip-sync", action="store_true", help="Skip live Singapore Pools sync before export")
+    p_static.add_argument("--force-backtest", action="store_true", help="Re-run walk-forward backtest even if cache is up to date")
+    p_static.add_argument("--eval-draws", type=int, default=DEFAULT_EVAL_DRAWS)
+    p_static.add_argument("--stride", type=int, default=DEFAULT_RETRAIN_STRIDE)
+    p_static.add_argument("--tickets", type=int, default=DEFAULT_TICKETS_PER_DRAW)
+    p_static.add_argument("--models", type=str, default=None, help="Comma-separated model IDs")
+    p_static.add_argument("--cache", type=str, default=str(DEFAULT_BACKTEST_CACHE_PATH))
+    p_static.add_argument("--json", action="store_true")
+    p_static.set_defaults(func=_cmd_build_static)
 
     p_srv = sub.add_parser("serve", help="Start the FastAPI web dashboard server")
     p_srv.add_argument("--host", default="127.0.0.1")

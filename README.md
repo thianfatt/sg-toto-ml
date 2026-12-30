@@ -55,11 +55,26 @@ toto-ml backtest --eval-draws 250 --stride 20 --tickets 5
 toto-ml predict --ensemble "lightgbm:0.5,causal_transformer:0.5" --anti-pop 0.3 --tickets 5
 toto-ml predict --model lightgbm --deterministic --tickets 5
 
-# 5. Launch the interactive web dashboard
+# 5. Export static Android PWA site into docs/ (for GitHub Pages)
+toto-ml build-static
+git add docs/ && git commit -m "Update TOTO data" && git push
+
+# 6. Or launch the live local FastAPI dashboard on your computer
 toto-ml serve --host 127.0.0.1 --port 8000
 ```
 
-Then open `http://127.0.0.1:8000` in your browser.
+## GitHub Pages & Android Phone Install (Zero Server)
+
+This repository publishes a self-contained static **Android PWA** in `docs/`:
+
+1. Enable **GitHub Pages** in repository **Settings → Pages → Source: Deploy from a branch (`main` / `/docs`)**.
+2. Open `https://<your-username>.github.io/sg-toto-ml/` in **Chrome on Android** and tap **Menu (⋮) → Install app** (or **Add to Home screen**).
+3. Whenever you want fresh Singapore Pools draws and retrained model probabilities, run manually on your computer:
+   ```bash
+   toto-ml build-static
+   git add docs/ && git commit -m "Update TOTO data" && git push
+   ```
+   The **Ticket Generator** (both **Probabilistic** and **Deterministic Top-6** modes, Anti-Popularity overlay, temperature, and max overlap) runs 100% locally in JavaScript on your phone—even offline.
 
 ## Running Tests
 

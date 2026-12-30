@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SG Pools TOTO 6/49 — ML Lab</title>
   <meta name="description" content="Leak-free walk-forward ML backtesting and diversified ticket generation for Singapore Pools TOTO 6/49." />
+  <meta name="theme-color" content="#c2352c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="/static/manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c2352c'/%3E%3Ctext x='32' y='40' font-family='monospace' font-weight='700' font-size='26' fill='%23fff' text-anchor='middle'%3E49%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -72,14 +77,14 @@
       <div class="panel-card">
         <div class="panel-header">
           <div>
-            <h2>Data Pipeline &amp; Synchronization</h2>
-            <p class="panel-desc">SQLite database seeded from the 6/49 archive (Oct 2014+) and synced live with Singapore Pools official endpoints.</p>
+            <h2 id="data-pipeline-title">Data Pipeline &amp; Synchronization</h2>
+            <p class="panel-desc" id="data-pipeline-desc">SQLite database seeded from the 6/49 archive (Oct 2014+) and synced live with Singapore Pools official endpoints.</p>
           </div>
-          <div class="action-row">
+          <div class="action-row" id="data-action-row">
             <button id="btn-sync-sg" class="btn btn-primary">Sync Latest SG Pools</button>
             <button id="btn-sync-full" class="btn btn-secondary">Full Archive + SG Sync</button>
-            <a href="/api/export-csv" class="btn btn-ghost" download>Export CSV</a>
-            <label class="btn btn-ghost file-btn" for="csv-upload-input">
+            <a id="btn-export-csv" href="/api/export-csv" class="btn btn-ghost" download>Export CSV</a>
+            <label id="csv-upload-label" class="btn btn-ghost file-btn" for="csv-upload-input">
               Import CSV
               <input type="file" id="csv-upload-input" accept=".csv,text/csv" />
             </label>

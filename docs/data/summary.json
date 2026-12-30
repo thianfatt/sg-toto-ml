@@ -1,0 +1,307 @@
+{
+  "exported_at": "2026-12-30T13:41:47.107941+00:00",
+  "mode": "static",
+  "summary": {
+    "total_draws": 1253,
+    "draws_with_prizes": 315,
+    "first_draw_number": 2995,
+    "latest_draw_number": 4247,
+    "first_draw_date": "2014-10-09",
+    "latest_draw_date": "2026-12-28",
+    "era_start_date": "2014-10-07",
+    "last_sync": {
+      "source": "singapore_pools",
+      "draws_added": 0,
+      "prizes_updated": 0,
+      "status": "ok",
+      "message": "Already up to date",
+      "synced_at": "2026-12-30 13:41:42"
+    },
+    "recent_draws": [
+      {
+        "draw_number": 4247,
+        "draw_date": "2026-12-28",
+        "winning_numbers": [
+          3,
+          17,
+          20,
+          24,
+          26,
+          29
+        ],
+        "additional_number": 32,
+        "group1_pool": 5943021.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4246,
+        "draw_date": "2026-12-24",
+        "winning_numbers": [
+          2,
+          3,
+          25,
+          26,
+          33,
+          47
+        ],
+        "additional_number": 48,
+        "group1_pool": 3071601.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4245,
+        "draw_date": "2026-12-21",
+        "winning_numbers": [
+          1,
+          3,
+          38,
+          40,
+          44,
+          46
+        ],
+        "additional_number": 34,
+        "group1_pool": 1291143.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4244,
+        "draw_date": "2026-12-17",
+        "winning_numbers": [
+          6,
+          11,
+          22,
+          25,
+          35,
+          39
+        ],
+        "additional_number": 29,
+        "group1_pool": 2970872.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4243,
+        "draw_date": "2026-12-14",
+        "winning_numbers": [
+          7,
+          9,
+          17,
+          18,
+          45,
+          49
+        ],
+        "additional_number": 2,
+        "group1_pool": 1267070.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4242,
+        "draw_date": "2026-12-10",
+        "winning_numbers": [
+          16,
+          19,
+          28,
+          30,
+          38,
+          39
+        ],
+        "additional_number": 18,
+        "group1_pool": 2983561.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4241,
+        "draw_date": "2026-12-07",
+        "winning_numbers": [
+          12,
+          14,
+          20,
+          21,
+          47,
+          48
+        ],
+        "additional_number": 40,
+        "group1_pool": 1270024.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4240,
+        "draw_date": "2026-12-03",
+        "winning_numbers": [
+          6,
+          8,
+          9,
+          22,
+          34,
+          46
+        ],
+        "additional_number": 14,
+        "group1_pool": 12386805.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4239,
+        "draw_date": "2026-11-30",
+        "winning_numbers": [
+          5,
+          7,
+          9,
+          14,
+          48,
+          49
+        ],
+        "additional_number": 17,
+        "group1_pool": 5716687.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4238,
+        "draw_date": "2026-11-26",
+        "winning_numbers": [
+          15,
+          17,
+          24,
+          34,
+          46,
+          48
+        ],
+        "additional_number": 31,
+        "group1_pool": 2835506.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4237,
+        "draw_date": "2026-11-23",
+        "winning_numbers": [
+          25,
+          27,
+          37,
+          43,
+          47,
+          49
+        ],
+        "additional_number": 17,
+        "group1_pool": 1215505.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4236,
+        "draw_date": "2026-11-19",
+        "winning_numbers": [
+          8,
+          26,
+          28,
+          37,
+          41,
+          42
+        ],
+        "additional_number": 34,
+        "group1_pool": 1183486.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4235,
+        "draw_date": "2026-11-16",
+        "winning_numbers": [
+          2,
+          22,
+          24,
+          31,
+          36,
+          43
+        ],
+        "additional_number": 41,
+        "group1_pool": 1212240.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4234,
+        "draw_date": "2026-11-12",
+        "winning_numbers": [
+          17,
+          24,
+          30,
+          31,
+          44,
+          49
+        ],
+        "additional_number": 32,
+        "group1_pool": 1173235.0,
+        "source": "singapore_pools"
+      },
+      {
+        "draw_number": 4233,
+        "draw_date": "2026-11-09",
+        "winning_numbers": [
+          5,
+          27,
+          29,
+          38,
+          40,
+          43
+        ],
+        "additional_number": 4,
+        "group1_pool": 12198558.0,
+        "source": "singapore_pools"
+      }
+    ]
+  },
+  "models": [
+    {
+      "id": "uniform_random",
+      "display_name": "Uniform Random Baseline",
+      "family": "Baseline",
+      "description": "True theoretical prior: every ball 1\u201349 has equal probability 6/49 (12.24%).",
+      "needs_periodic_retrain": false
+    },
+    {
+      "id": "ewma_hot",
+      "display_name": "EWMA Hot / Recency",
+      "family": "Heuristic",
+      "description": "Exponentially weighted moving average favoring recently frequent balls, shrunk toward uniform.",
+      "needs_periodic_retrain": false
+    },
+    {
+      "id": "overdue_gap",
+      "display_name": "Overdue / Gap-Since-Seen",
+      "family": "Heuristic",
+      "description": "Tests the gambler's-fallacy hypothesis by up-weighting balls with the longest current absence.",
+      "needs_periodic_retrain": false
+    },
+    {
+      "id": "markov_cooc",
+      "display_name": "Markov & Pair Co-Occurrence",
+      "family": "Graph / Markov",
+      "description": "Combines smoothed draw-to-draw transition probabilities and historical pair affinity from the prior draw.",
+      "needs_periodic_retrain": false
+    },
+    {
+      "id": "logistic_regression",
+      "display_name": "Tabular Logistic Regression",
+      "family": "Tabular ML",
+      "description": "L2-regularized linear classifier over 20 rolling frequency, gap, additional-number, and draw-context features.",
+      "needs_periodic_retrain": true
+    },
+    {
+      "id": "lightgbm",
+      "display_name": "Tabular LightGBM",
+      "family": "Tabular ML",
+      "description": "Regularized gradient-boosted decision trees over 20 leak-free rolling per-number and draw-context features.",
+      "needs_periodic_retrain": true
+    },
+    {
+      "id": "causal_transformer",
+      "display_name": "PyTorch Causal Transformer",
+      "family": "Deep Learning",
+      "description": "2-layer causal self-attention Transformer encoder over rolling 16-draw multi-hot & additional-number sequences.",
+      "needs_periodic_retrain": true
+    },
+    {
+      "id": "anti_popularity",
+      "display_name": "Anti-Popularity (Payout-Split)",
+      "family": "Game Theory / EV",
+      "description": "Up-weights numbers >31 and unpopular digits to reduce jackpot-splitting risk if you win.",
+      "needs_periodic_retrain": false
+    }
+  ],
+  "has_cached_backtest": true
+}
