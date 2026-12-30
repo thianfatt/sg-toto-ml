@@ -3,7 +3,6 @@
 const state = {
   models: [],
   summary: null,
-  audit: null,
   backtest: null,
   lastPrediction: null,
   generatorMode: "single",
@@ -71,12 +70,6 @@ function switchTab(tabId) {
   document.querySelectorAll(".tab-panel").forEach((panel) => {
     panel.classList.toggle("active", panel.id === `panel-${tabId}`);
   });
-
-  if (tabId === "audit" && !state.audit) {
-    loadAudit();
-  } else if (tabId === "audit" && state.audit) {
-    setTimeout(() => renderAuditCharts(state.audit), 40);
-  }
 
   if (tabId === "backtest" && !state.backtest) {
     loadBacktest();
@@ -153,7 +146,6 @@ async function triggerSync(includeArchive) {
       body: JSON.stringify({ include_archive_seed: includeArchive, max_sg_pools_draws: 315 }),
     });
     state.summary = res.summary;
-    state.audit = null;
     renderOverview(res.summary);
     const sg = res.singapore_pools;
     showToast(
@@ -175,7 +167,6 @@ async function handleCsvUpload(ev) {
   try {
     const res = await apiJson("/api/import-csv", { method: "POST", body: form });
     state.summary = res.summary;
-    state.audit = null;
     renderOverview(res.summary);
     showToast(`Imported ${res.draws_upserted} draws (${res.prizes_upserted} prize rows) from ${file.name}.`);
   } catch (err) {
@@ -183,226 +174,6 @@ async function handleCsvUpload(ev) {
   } finally {
     ev.target.value = "";
   }
-}
-
-/* ---------- Randomness Audit ---------- */
-async function loadAudit() {
-  const btn = document.getElementById("btn-refresh-audit");
-  btn.disabled = true;
-  btn.textContent = "Computing…";
-  try {
-    const report = await apiJson("/api/audit");
-    state.audit = report;
-    renderAudit(report);
-  } catch (err) {
-    const badge = document.getElementById("audit-verdict-badge");
-    badge.textContent = "Audit Failed — Retry";
-    badge.className = "status-badge badge-crimson";
-    showToast(`Audit error: ${err.message}`, true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Recompute Audit";
-  }
-}
-
-function renderAudit(r) {
-  document.getElementById("audit-subtitle").textContent =
-    `Evaluated ${r.n_draws.toLocaleString()} modern 6/49 draws at significance threshold α = ${r.alpha}.`;
-  const badge = document.getElementById("audit-verdict-badge");
-  badge.textContent = `${r.verdict} (${r.passed_tests}/${r.total_tests} passed)`;
-  badge.className = `status-badge ${r.passed_tests >= r.total_tests - 1 ? "badge-pass" : "badge-warn"}`;
-
-  document.getElementById("audit-tests-body").innerHTML = r.tests
-    .map(
-      (t) => `
-      <tr>
-        <td><span class="status-badge ${t.passed ? "badge-pass" : "badge-warn"}">${t.passed ? "PASS" : "FLAG"}</span></td>
-        <td><strong>${t.name}</strong></td>
-        <td class="num">${t.statistic}</td>
-        <td class="num">${typeof t.p_value === "number" ? t.p_value.toFixed(4) : t.p_value}</td>
-        <td>${t.interpretation}</td>
-      </tr>`
-    )
-    .join("");
-
-  document.getElementById("pair-fdr-caption").textContent =
-    `${r.pair_analysis.raw_significant_count} of ${r.pair_analysis.total_pairs} pairs have raw p < 0.05 (~59 expected by chance); ` +
-    `${r.pair_analysis.fdr_significant_count} survive Benjamini-Hochberg FDR.`;
-
-  document.getElementById("top-pairs-body").innerHTML = r.pair_analysis.top_pairs
-    .map(
-      (p) => `
-      <tr>
-        <td class="mono"><strong>${pad2(p.a)} &amp; ${pad2(p.b)}</strong></td>
-        <td class="num">${p.observed} / ${p.expected}</td>
-        <td class="num">${p.lift.toFixed(2)}×</td>
-        <td class="num">${p.z_score > 0 ? "+" : ""}${p.z_score.toFixed(2)}</td>
-        <td class="num">${p.p_value.toFixed(4)}</td>
-        <td class="num"><span class="status-badge ${p.q_value < 0.05 ? "badge-crimson" : "badge-neutral"}">${p.q_value.toFixed(3)}</span></td>
-      </tr>`
-    )
-    .join("");
-
-  renderAuditCharts(r);
-}
-
-function renderAuditCharts(r) {
-  if (typeof Plotly === "undefined") return;
-
-  // 1. Ball frequency chart
-  const nums = r.ball_stats.map((b) => b.number);
-  const counts = r.ball_stats.map((b) => b.main_count);
-  const exp = r.ball_stats[0].expected_main;
-  const std = Math.sqrt(r.n_draws * (6 / 49) * (43 / 49));
-  const colors = r.ball_stats.map((b) =>
-    Math.abs(b.z_score) > 1.96 ? "#c2352c" : "#25588a"
-  );
-
-  Plotly.newPlot(
-    "chart-ball-freq",
-    [
-      {
-        x: nums,
-        y: counts,
-        type: "bar",
-        marker: { color: colors },
-        hovertemplate: "Ball %{x}<br>Count: %{y}<extra></extra>",
-      },
-      {
-        x: [1, 49],
-        y: [exp, exp],
-        type: "scatter",
-        mode: "lines",
-        line: { color: "#161a1e", width: 1.5, dash: "solid" },
-        name: `Expected (${exp.toFixed(1)})`,
-      },
-      {
-        x: [1, 49],
-        y: [exp + 1.96 * std, exp + 1.96 * std],
-        type: "scatter",
-        mode: "lines",
-        line: { color: "#b36612", width: 1.2, dash: "dot" },
-        name: "+1.96σ",
-      },
-      {
-        x: [1, 49],
-        y: [exp - 1.96 * std, exp - 1.96 * std],
-        type: "scatter",
-        mode: "lines",
-        line: { color: "#b36612", width: 1.2, dash: "dot" },
-        name: "-1.96σ",
-      },
-    ],
-    {
-      ...PLOT_LAYOUT_BASE,
-      showlegend: false,
-      xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: "Ball Number (1–49)", dtick: 4 },
-      yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: "Observed Appearances" },
-    },
-    PLOT_CONFIG
-  );
-
-  // 2. Sum distribution vs theoretical normal approx
-  const sd = r.sum_distribution;
-  const binWidth = sd.bin_centers.length > 1 ? sd.bin_centers[1] - sd.bin_centers[0] : 12;
-  const xsCurve = [];
-  const ysCurve = [];
-  for (let x = 45; x <= 255; x += 2) {
-    xsCurve.push(x);
-    const pdf =
-      (1 / (sd.theoretical_std * Math.sqrt(2 * Math.PI))) *
-      Math.exp(-0.5 * ((x - sd.theoretical_mean) / sd.theoretical_std) ** 2);
-    ysCurve.push(pdf * r.n_draws * binWidth);
-  }
-
-  Plotly.newPlot(
-    "chart-sum-dist",
-    [
-      {
-        x: sd.bin_centers,
-        y: sd.counts,
-        type: "bar",
-        marker: { color: "rgba(37, 88, 138, 0.78)" },
-        name: "Observed Draws",
-      },
-      {
-        x: xsCurve,
-        y: ysCurve,
-        type: "scatter",
-        mode: "lines",
-        line: { color: "#c2352c", width: 2.4 },
-        name: "Theoretical (μ=150, σ=32.8)",
-      },
-    ],
-    {
-      ...PLOT_LAYOUT_BASE,
-      legend: { orientation: "h", y: 1.12, x: 0 },
-      xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: "Sum of 6 Winning Numbers" },
-      yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: "Draw Count" },
-    },
-    PLOT_CONFIG
-  );
-
-  // 3. Pair lift heatmap
-  const labels = Array.from({ length: 49 }, (_, i) => i + 1);
-  Plotly.newPlot(
-    "chart-pair-heatmap",
-    [
-      {
-        z: r.pair_analysis.lift_matrix,
-        x: labels,
-        y: labels,
-        type: "heatmap",
-        zmin: 0.4,
-        zmax: 1.6,
-        colorscale: [
-          [0, "#25588a"],
-          [0.5, "#f6f5f0"],
-          [1, "#c2352c"],
-        ],
-        hovertemplate: "Pair (%{x}, %{y})<br>Lift: %{z:.2f}×<extra></extra>",
-      },
-    ],
-    {
-      ...PLOT_LAYOUT_BASE,
-      margin: { t: 10, r: 20, b: 44, l: 44 },
-      xaxis: { title: "Ball B", dtick: 6 },
-      yaxis: { title: "Ball A", dtick: 6, autorange: "reversed" },
-    },
-    PLOT_CONFIG
-  );
-
-  // 4. Year-over-Year drift
-  const yrs = r.yearly_trends.map((y) => y.year);
-  Plotly.newPlot(
-    "chart-yoy-drift",
-    [
-      {
-        x: yrs,
-        y: r.yearly_trends.map((y) => y.mean_sum),
-        type: "scatter",
-        mode: "lines+markers",
-        name: "Mean Draw Sum",
-        line: { color: "#25588a", width: 2.5 },
-        marker: { size: 7 },
-      },
-      {
-        x: [yrs[0], yrs[yrs.length - 1]],
-        y: [150, 150],
-        type: "scatter",
-        mode: "lines",
-        name: "Theoretical Sum (150)",
-        line: { color: "#c2352c", width: 1.5, dash: "dash" },
-      },
-    ],
-    {
-      ...PLOT_LAYOUT_BASE,
-      legend: { orientation: "h", y: 1.12, x: 0 },
-      xaxis: { ...PLOT_LAYOUT_BASE.xaxis, title: "Year", dtick: 1 },
-      yaxis: { ...PLOT_LAYOUT_BASE.yaxis, title: "Mean Sum of 6 Numbers", range: [130, 170] },
-    },
-    PLOT_CONFIG
-  );
 }
 
 /* ---------- Walk-Forward Backtest ---------- */
@@ -786,7 +557,6 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-sync-sg").addEventListener("click", () => triggerSync(false));
   document.getElementById("btn-sync-full").addEventListener("click", () => triggerSync(true));
   document.getElementById("csv-upload-input").addEventListener("change", handleCsvUpload);
-  document.getElementById("btn-refresh-audit").addEventListener("click", loadAudit);
   document.getElementById("backtest-form").addEventListener("submit", runBacktest);
 
   document.getElementById("mode-single").addEventListener("click", () => setGeneratorMode("single"));

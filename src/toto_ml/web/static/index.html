@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SG Pools TOTO 6/49 — ML & Randomness Lab</title>
-  <meta name="description" content="Statistical randomness audit, leak-free walk-forward ML backtesting, and diversified ticket generation for Singapore Pools TOTO 6/49." />
+  <title>SG Pools TOTO 6/49 — ML Lab</title>
+  <meta name="description" content="Leak-free walk-forward ML backtesting and diversified ticket generation for Singapore Pools TOTO 6/49." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c2352c'/%3E%3Ctext x='32' y='40' font-family='monospace' font-weight='700' font-size='26' fill='%23fff' text-anchor='middle'%3E49%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -20,13 +20,12 @@
         <div class="brand-mark" aria-hidden="true">49</div>
         <div>
           <h1 class="brand-title">SG Pools TOTO ML Lab</h1>
-          <p class="brand-subtitle">6/49 Randomness Audit · Walk-Forward Backtest · Diversified Sampler</p>
+          <p class="brand-subtitle">6/49 Data Sync · Walk-Forward Backtest · Ticket Generator</p>
         </div>
       </div>
 
       <nav class="nav-tabs" role="tablist" aria-label="Dashboard sections">
         <button class="nav-tab active" data-tab="overview" role="tab" aria-selected="true" id="tab-overview">Overview &amp; Data</button>
-        <button class="nav-tab" data-tab="audit" role="tab" aria-selected="false" id="tab-audit">Randomness Audit</button>
         <button class="nav-tab" data-tab="backtest" role="tab" aria-selected="false" id="tab-backtest">Model Backtest</button>
         <button class="nav-tab" data-tab="generator" role="tab" aria-selected="false" id="tab-generator">Ticket Generator</button>
       </nav>
@@ -115,108 +114,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: RANDOMNESS AUDIT -->
-    <section id="panel-audit" class="tab-panel">
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h2>Statistical Randomness &amp; Bias Audit</h2>
-            <p class="panel-desc" id="audit-subtitle">Hypothesis tests across the entire modern 6/49 draw archive (α = 0.05).</p>
-          </div>
-          <div class="verdict-wrap">
-            <span id="audit-verdict-badge" class="status-badge">Running…</span>
-            <button id="btn-refresh-audit" class="btn btn-secondary">Recompute Audit</button>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Status</th>
-                <th>Statistical Test</th>
-                <th class="num">Statistic</th>
-                <th class="num">p-value</th>
-                <th>Interpretation</th>
-              </tr>
-            </thead>
-            <tbody id="audit-tests-body">
-              <tr><td colspan="5" class="empty-cell">Select tab or click Recompute Audit…</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="chart-grid">
-        <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h3>Ball 1–49 Frequency vs. Uniform Expectation</h3>
-              <p class="panel-desc">Dashed bands show ±1.96σ around expected count. Notice natural random spread across 49 balls.</p>
-            </div>
-          </div>
-          <div id="chart-ball-freq" class="plot-box"></div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h3>Draw Sum Distribution vs. Theoretical Bell Curve</h3>
-              <p class="panel-desc">Theoretical mean 150.0, standard deviation 32.79 for 6-of-49 draws without replacement.</p>
-            </div>
-          </div>
-          <div id="chart-sum-dist" class="plot-box"></div>
-        </div>
-      </div>
-
-      <div class="chart-grid">
-        <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h3>49×49 Pair Co-Occurrence Lift Matrix</h3>
-              <p class="panel-desc" id="pair-fdr-caption">Comparing raw p-values against Benjamini-Hochberg FDR across all 1,176 pairs.</p>
-            </div>
-          </div>
-          <div id="chart-pair-heatmap" class="plot-box plot-tall"></div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h3>Top Apparent Pairs (Raw p vs. BH-FDR q)</h3>
-              <p class="panel-desc">Even "hot" pairs typically lose significance once multiple testing across 1,176 pairs is accounted for.</p>
-            </div>
-          </div>
-          <div class="table-wrap compact-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Pair</th>
-                  <th class="num">Obs / Exp</th>
-                  <th class="num">Lift</th>
-                  <th class="num">z-score</th>
-                  <th class="num">Raw p</th>
-                  <th class="num">FDR q</th>
-                </tr>
-              </thead>
-              <tbody id="top-pairs-body"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h3>Year-over-Year Distribution Drift (2014–Present)</h3>
-            <p class="panel-desc">Annual mean draw sum, odd-number ratio, and high-number (≥25) ratio across calendar years.</p>
-          </div>
-        </div>
-        <div id="chart-yoy-drift" class="plot-box"></div>
-      </div>
-    </section>
-
-    <!-- TAB 3: MODEL BACKTEST -->
+    <!-- TAB 2: MODEL BACKTEST -->
     <section id="panel-backtest" class="tab-panel">
       <div class="panel-card">
         <div class="panel-header">
