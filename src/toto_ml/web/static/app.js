@@ -45,6 +45,25 @@ function pad2(n) {
   return String(n).padStart(2, "0");
 }
 
+function formatSourceLabel(src) {
+  if (!src) return "Unknown";
+  const key = String(src).toLowerCase();
+  const labels = {
+    singapore_pools: "SG Pools",
+    sg_pools: "SG Pools",
+    archive: "Archive",
+    archive_seed: "Archive",
+    csv: "CSV Import",
+    csv_import: "CSV Import",
+    manual: "Manual",
+    synthetic: "Synthetic",
+  };
+  if (labels[key]) return labels[key];
+  return String(src)
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function renderBalls(nums, highlightAbove31 = false) {
   return `<div class="balls-row">${nums
     .map((n) => `<span class="ball${highlightAbove31 && n > 31 ? " ball-high" : ""}">${pad2(n)}</span>`)
@@ -110,7 +129,7 @@ function renderOverview(s) {
   const latest = s.recent_draws && s.recent_draws[0];
   document.getElementById("kpi-latest-pool").textContent = latest ? fmtMoney(latest.group1_pool) : "—";
   document.getElementById("kpi-sync-status").textContent = s.last_sync
-    ? `Last sync: ${s.last_sync.source} (${s.last_sync.status})`
+    ? `Last sync: ${formatSourceLabel(s.last_sync.source)} (${s.last_sync.status})`
     : "Not synced yet";
 
   const tbody = document.getElementById("recent-draws-body");
@@ -126,9 +145,9 @@ function renderOverview(s) {
         <td class="mono"><strong>#${d.draw_number}</strong></td>
         <td class="mono">${d.draw_date}</td>
         <td>${renderBalls(d.winning_numbers)}</td>
-        <td><span class="ball ball-add">${pad2(d.additional_number)}</span></td>
+        <td class="center"><span class="ball ball-add">${pad2(d.additional_number)}</span></td>
         <td class="num">${fmtMoney(d.group1_pool)}</td>
-        <td><span class="status-badge badge-neutral">${d.source}</span></td>
+        <td class="col-source"><span class="status-badge badge-neutral">${formatSourceLabel(d.source)}</span></td>
       </tr>`
     )
     .join("");
