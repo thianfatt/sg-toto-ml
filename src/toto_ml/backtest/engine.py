@@ -140,7 +140,6 @@ def run_walk_forward_backtest(
                     n_tickets=n_tickets,
                     temperature=temperature,
                     max_overlap=max_overlap,
-                    avoid_popular_patterns=(mid == "anti_popularity"),
                     seed=base_seed * 10000 + dn_t + s_idx,
                 )
                 for tk in tickets:

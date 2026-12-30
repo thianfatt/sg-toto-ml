@@ -5,7 +5,6 @@ const state = {
   summary: null,
   backtest: null,
   lastPrediction: null,
-  generatorMode: "single",
   samplingMode: "probabilistic",
 };
 
@@ -370,39 +369,11 @@ function renderBacktestCharts(bt) {
 /* ---------- Ticket Generator ---------- */
 function initGeneratorControls(models) {
   const select = document.getElementById("gen-single-model");
-  const slidersWrap = document.getElementById("ensemble-sliders");
   if (!models.length || select.options.length > 0) return;
 
   select.innerHTML = models
     .map((m) => `<option value="${m.id}" ${m.id === "lightgbm" ? "selected" : ""}>${m.display_name} (${m.family})</option>`)
     .join("");
-
-  const defaults = { lightgbm: 40, causal_transformer: 35, markov_cooc: 15, uniform_random: 10 };
-  slidersWrap.innerHTML = models
-    .map((m) => {
-      const initVal = defaults[m.id] ?? 0;
-      return `
-        <div class="weight-row">
-          <label for="w-${m.id}">${m.display_name}</label>
-          <input type="range" id="w-${m.id}" data-model-weight="${m.id}" min="0" max="100" step="5" value="${initVal}" />
-          <span class="mono" id="wval-${m.id}">${initVal}%</span>
-        </div>`;
-    })
-    .join("");
-
-  slidersWrap.querySelectorAll("input[data-model-weight]").forEach((inp) => {
-    inp.addEventListener("input", () => {
-      document.getElementById(`wval-${inp.dataset.modelWeight}`).textContent = `${inp.value}%`;
-    });
-  });
-}
-
-function setGeneratorMode(mode) {
-  state.generatorMode = mode;
-  document.getElementById("mode-single").classList.toggle("active", mode === "single");
-  document.getElementById("mode-ensemble").classList.toggle("active", mode === "ensemble");
-  document.getElementById("single-model-group").classList.toggle("hidden", mode !== "single");
-  document.getElementById("ensemble-weights-group").classList.toggle("hidden", mode !== "ensemble");
 }
 
 function setSamplingMode(mode) {
@@ -419,16 +390,8 @@ function setSamplingMode(mode) {
 }
 
 function collectModelWeights() {
-  if (state.generatorMode === "single") {
-    const id = document.getElementById("gen-single-model").value;
-    return { [id]: 1.0 };
-  }
-  const weights = {};
-  document.querySelectorAll("input[data-model-weight]").forEach((inp) => {
-    const val = Number(inp.value);
-    if (val > 0) weights[inp.dataset.modelWeight] = val / 100.0;
-  });
-  return weights;
+  const id = document.getElementById("gen-single-model").value;
+  return id ? { [id]: 1.0 } : {};
 }
 
 async function generateTickets() {
@@ -438,7 +401,7 @@ async function generateTickets() {
   try {
     const weights = collectModelWeights();
     if (!Object.keys(weights).length) {
-      throw new Error("Set at least one model weight above 0%.");
+      throw new Error("Select a model to generate tickets.");
     }
     const seedRaw = document.getElementById("gen-seed").value.trim();
     const isDet = state.samplingMode === "deterministic_top";
@@ -449,7 +412,6 @@ async function generateTickets() {
       n_tickets: Number(document.getElementById("gen-n-tickets").value),
       temperature: Number(document.getElementById("gen-temp").value),
       max_overlap: Number(document.getElementById("gen-overlap").value),
-      avoid_popular_patterns: document.getElementById("gen-avoid-patterns").checked,
       seed: !isDet && seedRaw !== "" ? Number(seedRaw) : null,
     };
     const data = await apiJson("/api/predict", {
@@ -474,14 +436,12 @@ function renderGeneratedTickets(data) {
   const isDet = data.sampling_mode === "deterministic_top";
   document.getElementById("gen-output-title").textContent =
     `Ordinary 6/49 Portfolio for Next Draw #${data.next_draw_number}`;
-  const activeSummary = Object.entries(data.active_weights)
-    .map(([k, v]) => `${k} (${Math.round(v * 100)}%)`)
-    .join(" + ");
+  const activeSummary = Object.keys(data.active_weights).join(", ");
   const modeLabel = isDet
     ? "Mode: Deterministic Top-6"
     : `Mode: Probabilistic (T=${Number(document.getElementById("gen-temp").value).toFixed(1)})`;
   document.getElementById("gen-output-meta").textContent =
-    `Trained through Draw #${data.latest_draw_number} (${data.latest_draw_date}) · ${modeLabel} · ${activeSummary} · ` +
+    `Trained through Draw #${data.latest_draw_number} (${data.latest_draw_date}) · ${modeLabel} · Model: ${activeSummary} · ` +
     `Anti-Popularity overlay ${Math.round(data.anti_popularity_strength * 100)}% (green rings = numbers >31).`;
 
   document.getElementById("tickets-list").innerHTML = data.tickets
@@ -578,8 +538,6 @@ window.addEventListener("DOMContentLoaded", () => {
   document.getElementById("csv-upload-input").addEventListener("change", handleCsvUpload);
   document.getElementById("backtest-form").addEventListener("submit", runBacktest);
 
-  document.getElementById("mode-single").addEventListener("click", () => setGeneratorMode("single"));
-  document.getElementById("mode-ensemble").addEventListener("click", () => setGeneratorMode("ensemble"));
   document.getElementById("strat-probabilistic").addEventListener("click", () => setSamplingMode("probabilistic"));
   document.getElementById("strat-deterministic").addEventListener("click", () => setSamplingMode("deterministic_top"));
   document.getElementById("btn-generate").addEventListener("click", generateTickets);

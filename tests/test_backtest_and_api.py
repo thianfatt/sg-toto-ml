@@ -98,12 +98,11 @@ def test_fastapi_endpoints(tmp_path):
     pred = client.post(
         "/api/predict",
         json={
-            "weights": {"lightgbm": 0.6, "ewma_hot": 0.4},
+            "weights": {"lightgbm": 1.0},
             "anti_popularity_strength": 0.3,
             "n_tickets": 4,
             "temperature": 1.0,
             "max_overlap": 2,
-            "avoid_popular_patterns": True,
             "seed": 7,
         },
     )
@@ -116,12 +115,11 @@ def test_fastapi_endpoints(tmp_path):
     det_pred = client.post(
         "/api/predict",
         json={
-            "weights": {"lightgbm": 0.6, "ewma_hot": 0.4},
+            "weights": {"lightgbm": 1.0},
             "anti_popularity_strength": 0.0,
             "sampling_mode": "deterministic_top",
             "n_tickets": 3,
             "max_overlap": 2,
-            "avoid_popular_patterns": False,
         },
     )
     assert det_pred.status_code == 200

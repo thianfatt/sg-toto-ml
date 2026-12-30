@@ -30,7 +30,7 @@ An experimental machine learning, statistical randomness audit, leak-free walk-f
   - Scores both **ML calibration** (binary log-loss, Brier score, mean matches, ≥3-match rate, paired p-value vs. Uniform Random) and **SG Pools Group 1–7 ROI** using real historical prize pools with pari-mutuel share dilution (`pool / (existing_winners + 1)`).
 - **Diversified Ticket Generator & Interactive Dashboard (`toto-ml serve`)**
   - FastAPI backend + zero-build modern HTML/CSS/JS + Plotly dashboard.
-  - Choose a single model or custom weighted ensemble, layer on the Anti-Popularity overlay (0–100%), and switch between **Probabilistic** (temperature-scaled) and **Deterministic Top-6** (exact highest-probability combinations) generation with `N` tickets and max pairwise overlap controls.
+  - Pick any benchmark model, layer on the Anti-Popularity overlay (0–100%), and switch between **Probabilistic** (temperature-scaled) and **Deterministic Top-6** (exact highest-probability combinations) generation with `N` tickets and max pairwise overlap controls.
 
 ## Quickstart
 

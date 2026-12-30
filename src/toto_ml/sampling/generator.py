@@ -73,13 +73,13 @@ def sample_diversified_tickets(
     n_tickets: int = 5,
     temperature: float = 1.0,
     max_overlap: int = 2,
-    avoid_popular_patterns: bool = False,
     seed: Optional[int] = None,
 ) -> list[dict]:
     """Sample `n_tickets` diverse 6-number Ordinary tickets from 49 ball probabilities.
 
     Uses temperature-scaled Plackett-Luce sampling (without replacement) with a
     pairwise overlap cap that relaxes gracefully only if mathematically saturated.
+    Never rejects combinations based on arithmetic sequences or birthday ranges.
     """
     n_tickets = int(np.clip(n_tickets, 1, 50))
     temp = float(np.clip(temperature, 0.15, 3.0))
@@ -108,10 +108,6 @@ def sample_diversified_tickets(
             pick = sorted(int(x) for x in rng.choice(balls, size=MAIN_PICK_COUNT, replace=False, p=weights))
             pick_set = set(pick)
 
-            if avoid_popular_patterns:
-                if _is_arithmetic_sequence(pick) or all(x <= 31 for x in pick):
-                    continue
-
             if any(len(pick_set & prev) > current_cap for prev in chosen_sets):
                 continue
             if pick_set in chosen_sets:
@@ -139,11 +135,10 @@ def _find_best_valid_combination(
     prefix_sums: list[float],
     chosen_sets: list[set[int]],
     overlap_cap: int,
-    avoid_popular_patterns: bool,
     max_expansions: int = 30_000,
 ) -> Optional[list[int]]:
     """Exact best-first search for the highest-log-probability 6-ball combination
-    satisfying pairwise overlap and pattern constraints."""
+    satisfying pairwise overlap constraints."""
     n = len(sorted_balls)
     # Initial upper bound for picking MAIN_PICK_COUNT balls from index 0
     init_ub = prefix_sums[MAIN_PICK_COUNT] - prefix_sums[0]
@@ -160,8 +155,6 @@ def _find_best_valid_combination(
             pick = sorted(sorted_balls[i] for i in idxs)
             pick_set = set(pick)
             if pick_set in chosen_sets:
-                continue
-            if avoid_popular_patterns and (_is_arithmetic_sequence(pick) or all(x <= 31 for x in pick)):
                 continue
             if any(len(pick_set & prev) > overlap_cap for prev in chosen_sets):
                 continue
@@ -200,13 +193,13 @@ def generate_deterministic_top_tickets(
     ball_probs: np.ndarray,
     n_tickets: int = 5,
     max_overlap: int = 2,
-    avoid_popular_patterns: bool = False,
 ) -> list[dict]:
     """Deterministically generate `n_tickets` highest-scoring Ordinary 6/49 tickets.
 
-    Ticket #1 is the exact Top-6 highest-probability combination (subject to pattern
-    filtering if enabled). Each subsequent ticket is the exact next highest-probability
-    combination satisfying the pairwise `max_overlap` cap against all prior tickets.
+    Ticket #1 is always the exact Top-6 highest-probability combination. Each subsequent
+    ticket is the exact next highest-probability combination satisfying the pairwise
+    `max_overlap` cap against all prior tickets. Never rejects combinations based on
+    arithmetic sequences or birthday ranges.
     """
     n_tickets = int(np.clip(n_tickets, 1, 50))
     overlap_cap = int(np.clip(max_overlap, 0, 5))
@@ -232,7 +225,6 @@ def generate_deterministic_top_tickets(
             prefix_sums=prefix_sums,
             chosen_sets=chosen_sets,
             overlap_cap=current_cap,
-            avoid_popular_patterns=avoid_popular_patterns,
         )
         if candidate is not None:
             chosen_sorted.append(candidate)

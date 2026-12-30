@@ -126,7 +126,6 @@ def _cmd_predict(args: argparse.Namespace) -> None:
             blended,
             n_tickets=args.tickets,
             max_overlap=args.max_overlap,
-            avoid_popular_patterns=args.avoid_popular,
         )
         mode_desc = "Deterministic Top-6"
     else:
@@ -135,7 +134,6 @@ def _cmd_predict(args: argparse.Namespace) -> None:
             n_tickets=args.tickets,
             temperature=args.temperature,
             max_overlap=args.max_overlap,
-            avoid_popular_patterns=args.avoid_popular,
             seed=args.seed,
         )
         mode_desc = f"Probabilistic (Temp: {args.temperature})"
@@ -208,7 +206,6 @@ def main(argv: list[str] | None = None) -> None:
     p_pred.add_argument("--tickets", type=int, default=5)
     p_pred.add_argument("--temperature", type=float, default=1.0)
     p_pred.add_argument("--max-overlap", type=int, default=2)
-    p_pred.add_argument("--avoid-popular", action="store_true")
     p_pred.add_argument("--seed", type=int, default=None)
     p_pred.add_argument("--json", action="store_true")
     p_pred.set_defaults(func=_cmd_predict)

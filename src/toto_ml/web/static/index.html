@@ -238,13 +238,8 @@
           <div class="panel-header">
             <div>
               <h2>Ticket Generator Controls</h2>
-              <p class="panel-desc">Select a single model or build a weighted ensemble with optional Anti-Popularity overlay.</p>
+              <p class="panel-desc">Select a model with optional Anti-Popularity overlay.</p>
             </div>
-          </div>
-
-          <div class="mode-toggle" role="group" aria-label="Selection mode">
-            <button type="button" id="mode-single" class="seg-btn active">Single Model</button>
-            <button type="button" id="mode-ensemble" class="seg-btn">Weighted Ensemble</button>
           </div>
 
           <div id="single-model-group" class="control-block">
@@ -252,11 +247,6 @@
               <span>Model</span>
               <select id="gen-single-model"></select>
             </label>
-          </div>
-
-          <div id="ensemble-weights-group" class="control-block hidden">
-            <p class="mini-label">Model Weights (auto-normalized)</p>
-            <div id="ensemble-sliders" class="weight-list"></div>
           </div>
 
           <div class="divider"></div>
@@ -269,11 +259,6 @@
             <input type="range" id="gen-anti-pop" min="0" max="100" step="5" value="25" />
             <p class="slider-hint">Penalizes birthday numbers (1–31) &amp; popular digits to reduce jackpot splitting.</p>
           </div>
-
-          <label class="checkbox-row">
-            <input type="checkbox" id="gen-avoid-patterns" checked />
-            <span>Reject arithmetic sequences &amp; all-birthday (≤31) tickets</span>
-          </label>
 
           <div class="divider"></div>
 

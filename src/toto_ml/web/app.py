@@ -50,7 +50,6 @@ class PredictRequest(BaseModel):
     n_tickets: int = Field(default=5, ge=1, le=25)
     temperature: float = Field(default=1.0, ge=0.2, le=2.5)
     max_overlap: int = Field(default=2, ge=0, le=5)
-    avoid_popular_patterns: bool = False
     seed: Optional[int] = None
 
 
@@ -213,7 +212,6 @@ def create_app(
                 ball_probs=blended,
                 n_tickets=req.n_tickets,
                 max_overlap=req.max_overlap,
-                avoid_popular_patterns=req.avoid_popular_patterns,
             )
         else:
             tickets = sample_diversified_tickets(
@@ -221,7 +219,6 @@ def create_app(
                 n_tickets=req.n_tickets,
                 temperature=req.temperature,
                 max_overlap=req.max_overlap,
-                avoid_popular_patterns=req.avoid_popular_patterns,
                 seed=req.seed,
             )
 

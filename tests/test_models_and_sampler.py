@@ -95,7 +95,6 @@ def test_diversified_ticket_sampler_respects_constraints():
         n_tickets=6,
         temperature=1.0,
         max_overlap=1,
-        avoid_popular_patterns=True,
         seed=2026,
     )
     assert len(tickets) == 6
@@ -105,7 +104,6 @@ def test_diversified_ticket_sampler_respects_constraints():
         assert len(nums) == 6
         assert nums == sorted(set(nums))
         assert all(1 <= n <= 49 for n in nums)
-        assert not all(n <= 31 for n in nums)
         sets.append(set(nums))
 
     for i in range(len(sets)):
@@ -114,7 +112,7 @@ def test_diversified_ticket_sampler_respects_constraints():
 
     # Deterministic with same seed
     tickets_repeat = sample_diversified_tickets(
-        probs, n_tickets=6, temperature=1.0, max_overlap=1, avoid_popular_patterns=True, seed=2026
+        probs, n_tickets=6, temperature=1.0, max_overlap=1, seed=2026
     )
     assert [t["numbers"] for t in tickets] == [t["numbers"] for t in tickets_repeat]
 
@@ -126,7 +124,7 @@ def test_deterministic_top_tickets_exact_ranking_and_overlap():
 
     # Ticket #1 must be exact top-6: [44, 45, 46, 47, 48, 49]
     # Ticket #2 with max_overlap=2 must share top-2 (48, 49) + next 4 highest (40, 41, 42, 43)
-    tickets = generate_deterministic_top_tickets(probs, n_tickets=3, max_overlap=2, avoid_popular_patterns=False)
+    tickets = generate_deterministic_top_tickets(probs, n_tickets=3, max_overlap=2)
     assert len(tickets) == 3
     assert tickets[0]["numbers"] == [44, 45, 46, 47, 48, 49]
     assert tickets[1]["numbers"] == [40, 41, 42, 43, 48, 49]
@@ -135,10 +133,16 @@ def test_deterministic_top_tickets_exact_ranking_and_overlap():
     assert len(set(tickets[1]["numbers"]) & set(tickets[2]["numbers"])) <= 2
 
     # Disjoint mode (max_overlap=0) should pick consecutive 6-ball blocks from top
-    disjoint = generate_deterministic_top_tickets(probs, n_tickets=2, max_overlap=0, avoid_popular_patterns=False)
+    disjoint = generate_deterministic_top_tickets(probs, n_tickets=2, max_overlap=0)
     assert disjoint[0]["numbers"] == [44, 45, 46, 47, 48, 49]
     assert disjoint[1]["numbers"] == [38, 39, 40, 41, 42, 43]
 
+    # Never reject arithmetic sequences or all-birthday (<=31) combinations
+    low_probs = np.linspace(0.20, 0.05, 49)
+    low_probs = low_probs * (6.0 / low_probs.sum())
+    low_det = generate_deterministic_top_tickets(low_probs, n_tickets=1, max_overlap=2)
+    assert low_det[0]["numbers"] == [1, 2, 3, 4, 5, 6]
+
     # Exact repeatability across calls (no RNG)
-    repeat = generate_deterministic_top_tickets(probs, n_tickets=3, max_overlap=2, avoid_popular_patterns=False)
+    repeat = generate_deterministic_top_tickets(probs, n_tickets=3, max_overlap=2)
     assert [t["numbers"] for t in tickets] == [t["numbers"] for t in repeat]
