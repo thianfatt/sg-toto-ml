@@ -1,10 +1,15 @@
 /* SG Pools TOTO ML Lab — Offline-Capable Android PWA Service Worker */
-const CACHE_NAME = "sg-toto-ml-v1";
+const CACHE_NAME = "sg-toto-ml-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./tokens.css",
   "./styles.css",
   "./app.js",
+  "./fonts/roboto-400.woff2",
+  "./fonts/roboto-500.woff2",
+  "./fonts/roboto-700.woff2",
+  "./fonts/material-symbols-rounded.woff2",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png"

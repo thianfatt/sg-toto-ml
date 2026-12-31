@@ -167,8 +167,11 @@ def test_build_static_site_exports_complete_pwa(tmp_path):
 
     for rel in (
         "index.html",
+        "tokens.css",
         "styles.css",
         "app.js",
+        "fonts/roboto-400.woff2",
+        "fonts/material-symbols-rounded.woff2",
         "manifest.webmanifest",
         "sw.js",
         ".nojekyll",
@@ -183,6 +186,7 @@ def test_build_static_site_exports_complete_pwa(tmp_path):
 
     html = (docs_dir / "index.html").read_text(encoding="utf-8")
     assert 'data-app-mode="static"' in html
+    assert "./tokens.css" in html
     assert "./styles.css" in html
     assert "./app.js" in html
     assert "./manifest.webmanifest" in html

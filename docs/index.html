@@ -2,341 +2,614 @@
 <html lang="en" data-app-mode="static">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SG Pools TOTO 6/49 — ML Lab</title>
   <meta name="description" content="Leak-free walk-forward ML backtesting and diversified ticket generation for Singapore Pools TOTO 6/49." />
-  <meta name="theme-color" content="#c2352c" />
+  <meta name="theme-color" id="meta-theme-color" content="" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c2352c'/%3E%3Ctext x='32' y='40' font-family='monospace' font-weight='700' font-size='26' fill='%23fff' text-anchor='middle'%3E49%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("toto-m3-theme");
+        if (saved === "light" || saved === "dark") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (_err) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap"
+    rel="stylesheet"
+  />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <link rel="stylesheet" href="./tokens.css" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="./app.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
+  <div class="app-shell">
+    <!-- Tablet / Desktop Navigation Rail (>= 600px) -->
+    <aside class="nav-rail" aria-label="Primary navigation">
+      <div class="rail-brand">
         <div class="brand-mark" aria-hidden="true">49</div>
-        <div>
-          <h1 class="brand-title">SG Pools TOTO ML Lab</h1>
-          <p class="brand-subtitle">6/49 Data Sync · Walk-Forward Backtest · Ticket Generator</p>
-        </div>
       </div>
 
-      <nav class="nav-tabs" role="tablist" aria-label="Dashboard sections">
-        <button class="nav-tab active" data-tab="overview" role="tab" aria-selected="true" id="tab-overview">Data</button>
-        <button class="nav-tab" data-tab="backtest" role="tab" aria-selected="false" id="tab-backtest">Model Backtest</button>
-        <button class="nav-tab" data-tab="generator" role="tab" aria-selected="false" id="tab-generator">Ticket Generator</button>
-      </nav>
-    </div>
-  </header>
+      <button
+        type="button"
+        id="rail-fab-generate"
+        class="m3-fab rail-fab"
+        aria-label="Generate tickets"
+        title="Generate tickets"
+      >
+        <span class="material-symbols-rounded" aria-hidden="true">casino</span>
+      </button>
 
-  <main class="container">
-    <aside class="reality-banner" aria-label="Statistical note">
-      <span class="reality-label">Statistical Ground Truth</span>
-      <p>
-        Singapore Pools TOTO draws 6 main + 1 additional ball from 1–49 without replacement.
-        No ML model can reliably beat uniform chance (<span class="mono">6/49 = 12.24%</span>) on hit rate—this lab tests
-        historical draws for bias, benchmarks every model honestly out-of-sample against Uniform Random, and explores payout-split avoidance.
-      </p>
+      <nav class="rail-nav" role="tablist" aria-label="Dashboard sections">
+        <button
+          type="button"
+          class="nav-item active"
+          data-tab="overview"
+          role="tab"
+          aria-selected="true"
+          aria-current="page"
+          id="tab-overview"
+        >
+          <span class="nav-pill">
+            <span class="material-symbols-rounded is-filled" aria-hidden="true">database</span>
+          </span>
+          <span class="nav-label md-label-medium">Data</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-item"
+          data-tab="backtest"
+          role="tab"
+          aria-selected="false"
+          id="tab-backtest"
+        >
+          <span class="nav-pill">
+            <span class="material-symbols-rounded" aria-hidden="true">monitoring</span>
+          </span>
+          <span class="nav-label md-label-medium">Backtest</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-item"
+          data-tab="generator"
+          role="tab"
+          aria-selected="false"
+          id="tab-generator"
+        >
+          <span class="nav-pill">
+            <span class="material-symbols-rounded" aria-hidden="true">confirmation_number</span>
+          </span>
+          <span class="nav-label md-label-medium">Tickets</span>
+        </button>
+      </nav>
     </aside>
 
-    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-
-    <!-- TAB 1: OVERVIEW & DATA -->
-    <section id="panel-overview" class="tab-panel active">
-      <div class="kpi-grid" id="overview-kpis">
-        <article class="kpi-card">
-          <span class="kpi-label">Modern 6/49 Draws</span>
-          <strong class="kpi-value mono" id="kpi-total-draws">—</strong>
-          <span class="kpi-meta" id="kpi-date-range">Loading…</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Draws with Official Payouts</span>
-          <strong class="kpi-value mono" id="kpi-prize-draws">—</strong>
-          <span class="kpi-meta">Real Group 1–7 winning shares</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Latest Draw</span>
-          <strong class="kpi-value mono" id="kpi-latest-draw">—</strong>
-          <span class="kpi-meta" id="kpi-latest-date">—</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Latest Group 1 Pool</span>
-          <strong class="kpi-value mono" id="kpi-latest-pool">—</strong>
-          <span class="kpi-meta" id="kpi-sync-status">—</span>
-        </article>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h2 id="data-pipeline-title">Data Pipeline &amp; Synchronization</h2>
-            <p class="panel-desc" id="data-pipeline-desc">SQLite database seeded from the 6/49 archive (Oct 2014+) and synced live with Singapore Pools official endpoints.</p>
-          </div>
-          <div class="action-row" id="data-action-row">
-            <button id="btn-sync-sg" class="btn btn-primary">Sync Latest SG Pools</button>
-            <button id="btn-sync-full" class="btn btn-secondary">Full Archive + SG Sync</button>
-            <a id="btn-export-csv" href="./data/sg_toto_649_history.csv" class="btn btn-ghost" download>Export CSV</a>
-            <label id="csv-upload-label" class="btn btn-ghost file-btn" for="csv-upload-input">
-              Import CSV
-              <input type="file" id="csv-upload-input" accept=".csv,text/csv" />
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h2>Recent Official 6/49 Draws</h2>
-            <p class="panel-desc">Six sorted main winning balls plus the Additional Number used for Groups 2, 4, and 6.</p>
-          </div>
-        </div>
-        <p class="table-scroll-hint" aria-hidden="true">Scroll horizontally for pool &amp; source →</p>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Draw #</th>
-                <th>Date</th>
-                <th>Winning Numbers</th>
-                <th class="center">Add.</th>
-                <th class="num">Group 1 Pool</th>
-                <th class="col-source">Source</th>
-              </tr>
-            </thead>
-            <tbody id="recent-draws-body">
-              <tr><td colspan="6" class="empty-cell">Loading draws…</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: MODEL BACKTEST -->
-    <section id="panel-backtest" class="tab-panel">
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h2>Expanding-Window Walk-Forward Backtest</h2>
-            <p class="panel-desc" id="bt-meta-line">Leak-free out-of-sample evaluation with periodic retraining for LightGBM &amp; PyTorch Causal Transformer, averaged across 3 random seeds.</p>
-          </div>
-        </div>
-
-        <form id="backtest-form" class="inline-controls">
-          <label class="field">
-            <span>Eval Draws</span>
-            <input type="number" id="bt-eval-draws" value="250" min="30" max="600" />
-          </label>
-          <label class="field">
-            <span>Retrain Stride</span>
-            <input type="number" id="bt-stride" value="20" min="1" max="100" />
-          </label>
-          <label class="field">
-            <span>Tickets / Draw</span>
-            <input type="number" id="bt-tickets" value="5" min="1" max="20" />
-          </label>
-          <label class="field">
-            <span>Temperature</span>
-            <input type="number" id="bt-temp" value="1.0" min="0.2" max="2.5" step="0.1" />
-          </label>
-          <label class="field">
-            <span>Max Overlap</span>
-            <input type="number" id="bt-overlap" value="2" min="0" max="5" />
-          </label>
-          <button type="submit" id="btn-run-backtest" class="btn btn-primary">Run Walk-Forward Backtest</button>
-        </form>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h3>Model Leaderboard vs. Uniform Random Baseline</h3>
-            <p class="panel-desc" id="bt-theory-line">Lower Log-Loss / Brier = better probability calibration. Dilution-aware Group 1–7 payouts at S$1/ticket.</p>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Model</th>
-                <th>Family</th>
-                <th class="num">Log-Loss</th>
-                <th class="num">Brier</th>
-                <th class="num">Avg Match</th>
-                <th class="num">3+ Hit %</th>
-                <th class="num">Uniq.</th>
-                <th class="num">Net P&amp;L (S$)</th>
-                <th class="num">ROI %</th>
-                <th class="num">p vs Rand</th>
-                <th>Edge?</th>
-              </tr>
-            </thead>
-            <tbody id="backtest-leaderboard-body">
-              <tr><td colspan="11" class="empty-cell">Loading backtest results…</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="chart-grid">
-        <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h3>Cumulative Net P&amp;L Curves (SGD)</h3>
-              <p class="panel-desc">Mean cumulative bankroll trajectory per model across evaluated draws (S$1/ticket).</p>
-            </div>
-          </div>
-          <div id="chart-equity-curves" class="plot-box"></div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-header">
-            <div>
-              <h3>Probability Calibration (Binary Log-Loss)</h3>
-              <p class="panel-desc">Dashed reference line marks the exact theoretical uniform log-loss (0.37178).</p>
-            </div>
-          </div>
-          <div id="chart-calibration" class="plot-box"></div>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-header">
-          <div>
-            <h3>Prize Group Hit Breakdown (Average Hits Across Seeds)</h3>
-            <p class="panel-desc">Group 7 (3 matches, S$10), Group 6 (3+Add, S$25), Group 5 (4 matches, S$50), and pari-mutuel Groups 1–4.</p>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Model</th>
-                <th class="num">G1 (6)</th>
-                <th class="num">G2 (5+A)</th>
-                <th class="num">G3 (5)</th>
-                <th class="num">G4 (4+A)</th>
-                <th class="num">G5 (4)</th>
-                <th class="num">G6 (3+A)</th>
-                <th class="num">G7 (3)</th>
-                <th class="num">Runtime</th>
-              </tr>
-            </thead>
-            <tbody id="backtest-tiers-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: TICKET GENERATOR -->
-    <section id="panel-generator" class="tab-panel">
-      <div class="generator-layout">
-        <div class="panel-card controls-panel">
-          <div class="panel-header">
-            <div>
-              <h2>Ticket Generator Controls</h2>
-              <p class="panel-desc">Select a model with optional Anti-Popularity overlay.</p>
+    <!-- Main Column -->
+    <div class="app-main">
+      <!-- Sticky M3 Top App Bar (64px) -->
+      <header class="top-app-bar" id="top-app-bar">
+        <div class="top-app-bar-inner">
+          <div class="top-app-bar-leading">
+            <div class="brand-mark mobile-only" aria-hidden="true">49</div>
+            <div class="top-app-bar-title-group">
+              <h1 class="top-app-bar-title md-title-large" id="top-app-bar-title">SG Pools TOTO ML</h1>
+              <span id="app-mode-chip" class="m3-chip desktop-only">
+                <span class="material-symbols-rounded chip-icon" aria-hidden="true">bolt</span>
+                <span>Live Lab</span>
+              </span>
             </div>
           </div>
 
-          <div id="single-model-group" class="control-block">
-            <label class="field full">
-              <span>Model</span>
-              <select id="gen-single-model"></select>
-            </label>
+          <div class="top-app-bar-actions">
+            <button
+              type="button"
+              id="btn-info-sheet"
+              class="icon-btn"
+              aria-label="Statistical ground truth and model info"
+              title="Statistical ground truth"
+            >
+              <span class="material-symbols-rounded" aria-hidden="true">info</span>
+            </button>
+            <button
+              type="button"
+              id="btn-theme-toggle"
+              class="icon-btn"
+              aria-label="Toggle dark mode"
+              title="Toggle theme"
+            >
+              <span class="material-symbols-rounded" id="theme-toggle-icon" aria-hidden="true">dark_mode</span>
+            </button>
           </div>
+        </div>
+        <div id="app-progress" class="m3-linear-progress hidden" role="progressbar" aria-label="Loading">
+          <div class="m3-linear-progress-bar"></div>
+        </div>
+      </header>
 
-          <div class="divider"></div>
-
-          <div class="slider-block">
-            <div class="slider-top">
-              <label for="gen-anti-pop">Anti-Popularity Overlay</label>
-              <span class="mono" id="val-anti-pop">25%</span>
-            </div>
-            <input type="range" id="gen-anti-pop" min="0" max="100" step="5" value="25" />
-            <p class="slider-hint">Penalizes birthday numbers (1–31) &amp; popular digits to reduce jackpot splitting.</p>
-          </div>
-
-          <div class="divider"></div>
-
-          <p class="mini-label">Generation Strategy</p>
-          <div class="mode-toggle" role="group" aria-label="Generation strategy">
-            <button type="button" id="strat-probabilistic" class="seg-btn active">Probabilistic</button>
-            <button type="button" id="strat-deterministic" class="seg-btn">Deterministic Top-6</button>
-          </div>
-          <p id="det-mode-hint" class="slider-hint hidden" style="margin-bottom: 12px;">
-            Ticket #01 selects the exact Top-6 highest-probability balls; Tickets #02–#N select the next highest-scoring combinations respecting Max Overlap.
-          </p>
-
-          <div class="slider-block">
-            <div class="slider-top">
-              <label for="gen-n-tickets">Number of Ordinary Tickets (N)</label>
-              <span class="mono" id="val-n-tickets">5</span>
-            </div>
-            <input type="range" id="gen-n-tickets" min="1" max="20" step="1" value="5" />
-          </div>
-
-          <div id="temp-control-block" class="slider-block">
-            <div class="slider-top">
-              <label for="gen-temp">Sampling Temperature</label>
-              <span class="mono" id="val-temp">1.0</span>
-            </div>
-            <input type="range" id="gen-temp" min="0.2" max="2.0" step="0.1" value="1.0" />
-            <p class="slider-hint">Lower concentrates on top-ranked balls; higher increases diversity toward uniform.</p>
-          </div>
-
-          <div class="slider-block">
-            <div class="slider-top">
-              <label for="gen-overlap">Max Pairwise Overlap</label>
-              <span class="mono" id="val-overlap">2 balls</span>
-            </div>
-            <input type="range" id="gen-overlap" min="0" max="5" step="1" value="2" />
-          </div>
-
-          <div id="seed-control-block" class="seed-row">
-            <label class="field full">
-              <span>Optional Seed (blank = fresh random)</span>
-              <input type="number" id="gen-seed" placeholder="e.g. 2026" />
-            </label>
-          </div>
-
-          <button type="button" id="btn-generate" class="btn btn-primary btn-full">Generate Diversified Tickets</button>
+      <!-- Scrollable Content -->
+      <main class="container">
+        <!-- Global Error Banner -->
+        <div id="app-error-banner" class="m3-error-banner hidden" role="alert">
+          <span class="material-symbols-rounded error-banner-icon" aria-hidden="true">error</span>
+          <span id="error-banner-text" class="md-body-medium error-banner-text"></span>
+          <button type="button" id="error-banner-retry" class="btn btn-text error-retry-btn hidden">Retry</button>
+          <button type="button" id="error-banner-dismiss" class="icon-btn error-dismiss-btn" aria-label="Dismiss error">
+            <span class="material-symbols-rounded" aria-hidden="true">close</span>
+          </button>
         </div>
 
-        <div class="generator-output">
-          <div class="panel-card">
+        <!-- Tonal Statistical Ground Truth Card -->
+        <aside class="reality-banner" aria-label="Statistical note">
+          <div class="reality-icon-wrap" aria-hidden="true">
+            <span class="material-symbols-rounded">science</span>
+          </div>
+          <div class="reality-copy">
+            <span class="reality-label md-label-large">Statistical Ground Truth</span>
+            <p class="md-body-medium">
+              TOTO draws 6 main + 1 additional ball from 1–49 without replacement.
+              No ML model reliably beats uniform chance (<span class="mono">6/49 = 12.24%</span>) on hit rate—this lab tests out-of-sample calibration honestly and explores payout-split avoidance.
+            </p>
+          </div>
+          <button type="button" id="btn-reality-more" class="btn btn-text reality-action">Learn more</button>
+        </aside>
+
+        <!-- TAB 1: OVERVIEW & DATA -->
+        <section id="panel-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tab-overview">
+          <div class="kpi-grid" id="overview-kpis">
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-icon-avatar" aria-hidden="true">
+                  <span class="material-symbols-rounded">database</span>
+                </span>
+                <span class="kpi-label md-label-medium">Modern 6/49 Draws</span>
+              </div>
+              <strong class="kpi-value md-headline-small mono" id="kpi-total-draws">—</strong>
+              <span class="kpi-meta md-body-small" id="kpi-date-range">Loading…</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-icon-avatar tertiary" aria-hidden="true">
+                  <span class="material-symbols-rounded">payments</span>
+                </span>
+                <span class="kpi-label md-label-medium">Official Payouts</span>
+              </div>
+              <strong class="kpi-value md-headline-small mono" id="kpi-prize-draws">—</strong>
+              <span class="kpi-meta md-body-small">Real Group 1–7 winning shares</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-icon-avatar secondary" aria-hidden="true">
+                  <span class="material-symbols-rounded">event_available</span>
+                </span>
+                <span class="kpi-label md-label-medium">Latest Draw</span>
+              </div>
+              <strong class="kpi-value md-headline-small mono" id="kpi-latest-draw">—</strong>
+              <span class="kpi-meta md-body-small" id="kpi-latest-date">—</span>
+            </article>
+
+            <article class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-icon-avatar primary" aria-hidden="true">
+                  <span class="material-symbols-rounded">emoji_events</span>
+                </span>
+                <span class="kpi-label md-label-medium">Latest Group 1 Pool</span>
+              </div>
+              <strong class="kpi-value md-headline-small mono" id="kpi-latest-pool">—</strong>
+              <span class="kpi-meta md-body-small" id="kpi-sync-status">—</span>
+            </article>
+          </div>
+
+          <div class="panel-card outlined-card">
             <div class="panel-header">
               <div>
-                <h2 id="gen-output-title">Generated Ordinary 6/49 Portfolio</h2>
-                <p class="panel-desc" id="gen-output-meta">Click Generate to fit models on all 6/49 draws and sample diversified tickets.</p>
+                <h2 class="md-title-medium" id="data-pipeline-title">Data Pipeline &amp; Synchronization</h2>
+                <p class="panel-desc md-body-medium" id="data-pipeline-desc">SQLite database seeded from the 6/49 archive (Oct 2014+) and synced live with Singapore Pools official endpoints.</p>
               </div>
-              <button type="button" id="btn-copy-tickets" class="btn btn-ghost">Copy Numbers</button>
-            </div>
-            <div id="tickets-list" class="tickets-grid">
-              <p class="empty-cell">No tickets generated yet.</p>
+              <div class="action-row" id="data-action-row">
+                <button type="button" id="btn-sync-sg" class="btn btn-filled has-icon">
+                  <span class="material-symbols-rounded btn-icon" aria-hidden="true">sync</span>
+                  <span>Sync Latest SG Pools</span>
+                </button>
+                <button type="button" id="btn-sync-full" class="btn btn-tonal has-icon">
+                  <span class="material-symbols-rounded btn-icon" aria-hidden="true">cloud_download</span>
+                  <span>Full Archive + SG Sync</span>
+                </button>
+                <a id="btn-export-csv" href="./data/sg_toto_649_history.csv" class="btn btn-outlined has-icon" download>
+                  <span class="material-symbols-rounded btn-icon" aria-hidden="true">download</span>
+                  <span>Export CSV</span>
+                </a>
+                <label id="csv-upload-label" class="btn btn-outlined has-icon file-btn" for="csv-upload-input">
+                  <span class="material-symbols-rounded btn-icon" aria-hidden="true">upload_file</span>
+                  <span>Import CSV</span>
+                  <input type="file" id="csv-upload-input" accept=".csv,text/csv" />
+                </label>
+              </div>
             </div>
           </div>
 
-          <div class="panel-card">
+          <div class="panel-card outlined-card">
             <div class="panel-header">
               <div>
-                <h3>Active Ball Probability Profile (1–49)</h3>
-                <p class="panel-desc">Calibrated next-draw marginal probability per ball (sum = 6.0) vs. uniform 12.24% baseline.</p>
+                <h2 class="md-title-medium">Recent Official 6/49 Draws</h2>
+                <p class="panel-desc md-body-medium">Tap any draw row to inspect full breakdown, sum, odd/even split, and Group 1 pool.</p>
               </div>
             </div>
-            <div id="chart-next-probs" class="plot-box"></div>
+            <p class="table-scroll-hint md-body-small" aria-hidden="true">
+              <span class="material-symbols-rounded hint-icon" aria-hidden="true">swipe</span>
+              <span>Scroll horizontally for pool &amp; source</span>
+            </p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Draw #</th>
+                    <th>Date</th>
+                    <th>Winning Numbers</th>
+                    <th class="center">Add.</th>
+                    <th class="num">Group 1 Pool</th>
+                    <th class="col-source">Source</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-draws-body">
+                  <tr>
+                    <td colspan="6" class="skeleton-cell">
+                      <div class="skeleton-line"></div>
+                      <div class="skeleton-line short"></div>
+                      <div class="skeleton-line"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+        </section>
+
+        <!-- TAB 2: MODEL BACKTEST -->
+        <section id="panel-backtest" class="tab-panel" role="tabpanel" aria-labelledby="tab-backtest">
+          <div class="panel-card outlined-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="md-title-medium">Expanding-Window Walk-Forward Backtest</h2>
+                <p class="panel-desc md-body-medium" id="bt-meta-line">Leak-free out-of-sample evaluation with periodic retraining for LightGBM &amp; PyTorch Causal Transformer, averaged across 3 random seeds.</p>
+              </div>
+            </div>
+
+            <form id="backtest-form" class="inline-controls">
+              <label class="m3-field">
+                <span class="m3-field-label">Eval Draws</span>
+                <input type="number" id="bt-eval-draws" value="250" min="30" max="600" />
+              </label>
+              <label class="m3-field">
+                <span class="m3-field-label">Retrain Stride</span>
+                <input type="number" id="bt-stride" value="20" min="1" max="100" />
+              </label>
+              <label class="m3-field">
+                <span class="m3-field-label">Tickets / Draw</span>
+                <input type="number" id="bt-tickets" value="5" min="1" max="20" />
+              </label>
+              <label class="m3-field">
+                <span class="m3-field-label">Temperature</span>
+                <input type="number" id="bt-temp" value="1.0" min="0.2" max="2.5" step="0.1" />
+              </label>
+              <label class="m3-field">
+                <span class="m3-field-label">Max Overlap</span>
+                <input type="number" id="bt-overlap" value="2" min="0" max="5" />
+              </label>
+              <button type="submit" id="btn-run-backtest" class="btn btn-filled has-icon">
+                <span class="material-symbols-rounded btn-icon" aria-hidden="true">play_arrow</span>
+                <span>Run Walk-Forward Backtest</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="panel-card outlined-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="md-title-medium">Model Leaderboard vs. Uniform Random Baseline</h3>
+                <p class="panel-desc md-body-medium" id="bt-theory-line">Lower Log-Loss / Brier = better probability calibration. Dilution-aware Group 1–7 payouts at S$1/ticket.</p>
+              </div>
+            </div>
+            <p class="table-scroll-hint md-body-small" aria-hidden="true">
+              <span class="material-symbols-rounded hint-icon" aria-hidden="true">swipe</span>
+              <span>Scroll horizontally to view all metrics</span>
+            </p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Family</th>
+                    <th class="num">Log-Loss</th>
+                    <th class="num">Brier</th>
+                    <th class="num">Avg Match</th>
+                    <th class="num">3+ Hit %</th>
+                    <th class="num">Uniq.</th>
+                    <th class="num">Net P&amp;L (S$)</th>
+                    <th class="num">ROI %</th>
+                    <th class="num">p vs Rand</th>
+                    <th>Edge?</th>
+                  </tr>
+                </thead>
+                <tbody id="backtest-leaderboard-body">
+                  <tr>
+                    <td colspan="11" class="skeleton-cell">
+                      <div class="skeleton-line"></div>
+                      <div class="skeleton-line short"></div>
+                      <div class="skeleton-line"></div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="chart-grid">
+            <div class="panel-card outlined-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="md-title-medium">Cumulative Net P&amp;L Curves (SGD)</h3>
+                  <p class="panel-desc md-body-medium">Mean cumulative bankroll trajectory per model across evaluated draws (S$1/ticket).</p>
+                </div>
+              </div>
+              <div id="chart-equity-curves" class="plot-box"></div>
+            </div>
+
+            <div class="panel-card outlined-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="md-title-medium">Probability Calibration (Binary Log-Loss)</h3>
+                  <p class="panel-desc md-body-medium">Dashed reference line marks the exact theoretical uniform log-loss (0.37178).</p>
+                </div>
+              </div>
+              <div id="chart-calibration" class="plot-box"></div>
+            </div>
+          </div>
+
+          <div class="panel-card outlined-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="md-title-medium">Prize Group Hit Breakdown (Average Hits Across Seeds)</h3>
+                <p class="panel-desc md-body-medium">Group 7 (3 matches, S$10), Group 6 (3+Add, S$25), Group 5 (4 matches, S$50), and pari-mutuel Groups 1–4.</p>
+              </div>
+            </div>
+            <p class="table-scroll-hint md-body-small" aria-hidden="true">
+              <span class="material-symbols-rounded hint-icon" aria-hidden="true">swipe</span>
+              <span>Scroll horizontally to view all prize groups</span>
+            </p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th class="num">G1 (6)</th>
+                    <th class="num">G2 (5+A)</th>
+                    <th class="num">G3 (5)</th>
+                    <th class="num">G4 (4+A)</th>
+                    <th class="num">G5 (4)</th>
+                    <th class="num">G6 (3+A)</th>
+                    <th class="num">G7 (3)</th>
+                    <th class="num">Runtime</th>
+                  </tr>
+                </thead>
+                <tbody id="backtest-tiers-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: TICKET GENERATOR -->
+        <section id="panel-generator" class="tab-panel" role="tabpanel" aria-labelledby="tab-generator">
+          <div class="generator-layout">
+            <div class="panel-card outlined-card controls-panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="md-title-medium">Ticket Generator Controls</h2>
+                  <p class="panel-desc md-body-medium">Select a model with optional Anti-Popularity overlay.</p>
+                </div>
+              </div>
+
+              <div id="single-model-group" class="control-block">
+                <label class="m3-field m3-field-full">
+                  <span class="m3-field-label">Model</span>
+                  <select id="gen-single-model"></select>
+                </label>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="slider-block">
+                <div class="slider-top">
+                  <label class="md-title-small" for="gen-anti-pop">Anti-Popularity Overlay</label>
+                  <span class="value-pill md-label-medium mono" id="val-anti-pop">25%</span>
+                </div>
+                <input type="range" id="gen-anti-pop" class="m3-slider" min="0" max="100" step="5" value="25" />
+                <p class="slider-hint md-body-small">Penalizes birthday numbers (1–31) &amp; popular digits to reduce jackpot splitting.</p>
+              </div>
+
+              <div class="divider"></div>
+
+              <p class="mini-label md-title-small">Generation Strategy</p>
+              <div class="mode-toggle" role="group" aria-label="Generation strategy">
+                <button type="button" id="strat-probabilistic" class="seg-btn active" aria-pressed="true">
+                  <span class="material-symbols-rounded seg-check" aria-hidden="true">check</span>
+                  <span>Probabilistic</span>
+                </button>
+                <button type="button" id="strat-deterministic" class="seg-btn" aria-pressed="false">
+                  <span class="material-symbols-rounded seg-check hidden" aria-hidden="true">check</span>
+                  <span>Deterministic <span class="nowrap">Top-6</span></span>
+                </button>
+              </div>
+              <p id="det-mode-hint" class="slider-hint md-body-small hidden">
+                Ticket #01 selects the exact Top-6 highest-probability balls; Tickets #02–#N select the next highest-scoring combinations respecting Max Overlap.
+              </p>
+
+              <div class="slider-block">
+                <div class="slider-top">
+                  <label class="md-title-small" for="gen-n-tickets">Number of Ordinary Tickets (N)</label>
+                  <span class="value-pill md-label-medium mono" id="val-n-tickets">5</span>
+                </div>
+                <input type="range" id="gen-n-tickets" class="m3-slider" min="1" max="20" step="1" value="5" />
+              </div>
+
+              <div id="temp-control-block" class="slider-block">
+                <div class="slider-top">
+                  <label class="md-title-small" for="gen-temp">Sampling Temperature</label>
+                  <span class="value-pill md-label-medium mono" id="val-temp">1.0</span>
+                </div>
+                <input type="range" id="gen-temp" class="m3-slider" min="0.2" max="2.0" step="0.1" value="1.0" />
+                <p class="slider-hint md-body-small">Lower concentrates on top-ranked balls; higher increases diversity toward uniform.</p>
+              </div>
+
+              <div class="slider-block">
+                <div class="slider-top">
+                  <label class="md-title-small" for="gen-overlap">Max Pairwise Overlap</label>
+                  <span class="value-pill md-label-medium mono" id="val-overlap">2 balls</span>
+                </div>
+                <input type="range" id="gen-overlap" class="m3-slider" min="0" max="5" step="1" value="2" />
+              </div>
+
+              <div id="seed-control-block" class="seed-row">
+                <label class="m3-field m3-field-full">
+                  <span class="m3-field-label">Optional Seed (blank = random)</span>
+                  <input type="number" id="gen-seed" placeholder="e.g. 2026" />
+                </label>
+              </div>
+
+              <button type="button" id="btn-generate" class="btn btn-tonal btn-full has-icon">
+                <span class="material-symbols-rounded btn-icon" aria-hidden="true">casino</span>
+                <span>Generate Diversified Tickets</span>
+              </button>
+            </div>
+
+            <div class="generator-output">
+              <div class="panel-card outlined-card">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="md-title-medium" id="gen-output-title">Generated Ordinary 6/49 Portfolio</h2>
+                    <p class="panel-desc md-body-medium" id="gen-output-meta">Tap Generate to fit models on all 6/49 draws and sample diversified tickets.</p>
+                  </div>
+                  <button type="button" id="btn-copy-tickets" class="btn btn-outlined has-icon">
+                    <span class="material-symbols-rounded btn-icon" aria-hidden="true">content_copy</span>
+                    <span>Copy Numbers</span>
+                  </button>
+                </div>
+                <div id="tickets-list" class="tickets-grid">
+                  <div class="m3-empty-state">
+                    <div class="empty-icon-circle" aria-hidden="true">
+                      <span class="material-symbols-rounded">confirmation_number</span>
+                    </div>
+                    <h3 class="md-title-medium">No tickets generated yet</h3>
+                    <p class="md-body-medium">Choose a model and anti-popularity overlay, then generate diversified Ordinary 6/49 tickets.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-card outlined-card">
+                <div class="panel-header">
+                  <div>
+                    <h3 class="md-title-medium">Active Ball Probability Profile (1–49)</h3>
+                    <p class="panel-desc md-body-medium">Calibrated next-draw marginal probability per ball (sum = 6.0) vs. uniform 12.24% baseline.</p>
+                  </div>
+                </div>
+                <div id="chart-next-probs" class="plot-box"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Extended FAB (< 600px) -->
+  <button type="button" id="fab-generate" class="m3-fab mobile-fab" aria-label="Generate tickets">
+    <span class="material-symbols-rounded" aria-hidden="true">casino</span>
+    <span class="md-label-large">Generate</span>
+  </button>
+
+  <!-- Mobile Bottom Navigation Bar (< 600px) -->
+  <nav class="bottom-nav" role="tablist" aria-label="Primary navigation">
+    <button
+      type="button"
+      class="nav-item active"
+      data-tab="overview"
+      role="tab"
+      aria-selected="true"
+      aria-current="page"
+      id="bnav-overview"
+    >
+      <span class="nav-pill">
+        <span class="material-symbols-rounded is-filled" aria-hidden="true">database</span>
+      </span>
+      <span class="nav-label md-label-medium">Data</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-item"
+      data-tab="backtest"
+      role="tab"
+      aria-selected="false"
+      id="bnav-backtest"
+    >
+      <span class="nav-pill">
+        <span class="material-symbols-rounded" aria-hidden="true">monitoring</span>
+      </span>
+      <span class="nav-label md-label-medium">Backtest</span>
+    </button>
+
+    <button
+      type="button"
+      class="nav-item"
+      data-tab="generator"
+      role="tab"
+      aria-selected="false"
+      id="bnav-generator"
+    >
+      <span class="nav-pill">
+        <span class="material-symbols-rounded" aria-hidden="true">confirmation_number</span>
+      </span>
+      <span class="nav-label md-label-medium">Tickets</span>
+    </button>
+  </nav>
+
+  <!-- M3 Modal Bottom Sheet (< 600px) / Centered Dialog (>= 600px) -->
+  <div id="detail-sheet-backdrop" class="sheet-backdrop hidden">
+    <div
+      id="detail-sheet"
+      class="m3-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sheet-title"
+      tabindex="-1"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <span id="sheet-icon" class="material-symbols-rounded sheet-header-icon" aria-hidden="true">info</span>
+        <h2 id="sheet-title" class="md-headline-small">Details</h2>
       </div>
-    </section>
-  </main>
+      <div id="sheet-body" class="md-body-medium sheet-body"></div>
+      <div id="sheet-actions" class="sheet-actions"></div>
+    </div>
+  </div>
+
+  <!-- M3 Snackbar -->
+  <div id="toast" class="m3-snackbar hidden" role="status" aria-live="polite">
+    <span id="toast-text" class="md-body-medium snackbar-text"></span>
+    <button type="button" id="toast-dismiss" class="snackbar-action md-label-large">Dismiss</button>
+  </div>
 </body>
 </html>

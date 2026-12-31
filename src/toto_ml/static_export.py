@@ -78,16 +78,16 @@ _GLYPH_9 = [
 
 
 def generate_pwa_icon(path: Path, size: int) -> None:
-    """Generate a crisp anti-aliased crimson TOTO '49' ball PNG icon for Android PWA."""
+    """Generate a crisp anti-aliased Android Blue M3 TOTO '49' ball PNG icon for Android PWA."""
     buf = bytearray(size * size * 4)
     cx = (size - 1) / 2.0
     cy = (size - 1) / 2.0
     outer_r = size * 0.44
     inner_r = size * 0.37
 
-    # Warm ivory background (#f6f5f0) with subtle maskable safe padding
-    bg_r, bg_g, bg_b = 246, 245, 240
-    # Crimson ball (#c2352c) with subtle top-left highlight
+    # M3 light cool neutral surface (#F8FAFD) with maskable safe padding
+    bg_r, bg_g, bg_b = 248, 250, 253
+    # Android Blue ball (#0B57D0) with subtle top-left sheen toward #1A73E8 / #4D8FF0
     for y in range(size):
         dy = y - cy
         for x in range(size):
@@ -98,9 +98,9 @@ def generate_pwa_icon(path: Path, size: int) -> None:
                 # Radial lighting for tactile ball sheen
                 hl_dist = math.hypot((x - (cx - size * 0.14)), (y - (cy - size * 0.14)))
                 shade = max(0.0, min(1.0, 1.0 - hl_dist / (size * 0.65)))
-                cr = int(min(255, 168 + 64 * shade))
-                cg = int(min(255, 36 + 44 * shade))
-                cb = int(min(255, 30 + 36 * shade))
+                cr = int(min(255, 8 + 46 * shade))
+                cg = int(min(255, 66 + 66 * shade))
+                cb = int(min(255, 160 + 80 * shade))
 
                 # Subtle crisp inner ring
                 if inner_r - 1.5 <= dist <= inner_r + 1.5:
@@ -153,8 +153,8 @@ MANIFEST_JSON = {
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
-    "background_color": "#f6f5f0",
-    "theme_color": "#c2352c",
+    "background_color": "#F8FAFD",
+    "theme_color": "#0B57D0",
     "orientation": "portrait-primary",
     "icons": [
         {"src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
@@ -163,12 +163,17 @@ MANIFEST_JSON = {
 }
 
 SERVICE_WORKER_JS = """/* SG Pools TOTO ML Lab — Offline-Capable Android PWA Service Worker */
-const CACHE_NAME = "sg-toto-ml-v1";
+const CACHE_NAME = "sg-toto-ml-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./tokens.css",
   "./styles.css",
   "./app.js",
+  "./fonts/roboto-400.woff2",
+  "./fonts/roboto-500.woff2",
+  "./fonts/roboto-700.woff2",
+  "./fonts/material-symbols-rounded.woff2",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
@@ -225,6 +230,57 @@ self.addEventListener("fetch", (event) => {
 """
 
 
+def export_static_frontend_assets(out_dir: Path | str = DEFAULT_DOCS_DIR) -> None:
+    """Copy frontend assets, rewrite /static/ URLs to relative paths, and write PWA metadata/icons."""
+    target = Path(out_dir)
+    icons_out = target / "icons"
+    target.mkdir(parents=True, exist_ok=True)
+    icons_out.mkdir(parents=True, exist_ok=True)
+
+    index_html = (STATIC_SRC_DIR / "index.html").read_text(encoding="utf-8")
+    index_html = (
+        index_html.replace('<html lang="en">', '<html lang="en" data-app-mode="static">')
+        .replace('href="/static/tokens.css"', 'href="./tokens.css"')
+        .replace('href="/static/styles.css"', 'href="./styles.css"')
+        .replace('src="/static/app.js"', 'src="./app.js"')
+        .replace('href="/static/manifest.webmanifest"', 'href="./manifest.webmanifest"')
+        .replace('href="/static/icons/icon-192.png"', 'href="./icons/icon-192.png"')
+        .replace('href="/api/export-csv"', 'href="./data/sg_toto_649_history.csv"')
+    )
+    (target / "index.html").write_text(index_html, encoding="utf-8")
+    shutil.copyfile(STATIC_SRC_DIR / "tokens.css", target / "tokens.css")
+    shutil.copyfile(STATIC_SRC_DIR / "styles.css", target / "styles.css")
+    shutil.copyfile(STATIC_SRC_DIR / "app.js", target / "app.js")
+    fonts_src = STATIC_SRC_DIR / "fonts"
+    if fonts_src.exists():
+        shutil.copytree(fonts_src, target / "fonts", dirs_exist_ok=True)
+
+    (target / "manifest.webmanifest").write_text(json.dumps(MANIFEST_JSON, indent=2), encoding="utf-8")
+    (target / "sw.js").write_text(SERVICE_WORKER_JS, encoding="utf-8")
+    (target / ".nojekyll").write_text("", encoding="utf-8")
+    generate_pwa_icon(icons_out / "icon-192.png", 192)
+    generate_pwa_icon(icons_out / "icon-512.png", 512)
+
+    # Also keep manifest + icons in src/toto_ml/web/static so FastAPI local preview supports PWA too
+    (STATIC_SRC_DIR / "manifest.webmanifest").write_text(
+        json.dumps(
+            {
+                **MANIFEST_JSON,
+                "start_url": "/",
+                "scope": "/",
+                "icons": [
+                    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+                    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+                ],
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    generate_pwa_icon(STATIC_SRC_DIR / "icons" / "icon-192.png", 192)
+    generate_pwa_icon(STATIC_SRC_DIR / "icons" / "icon-512.png", 512)
+
+
 def build_static_site(
     db_path: Path | str = DEFAULT_DB_PATH,
     docs_dir: Path | str = DEFAULT_DOCS_DIR,
@@ -240,9 +296,7 @@ def build_static_site(
     db = TotoDatabase(db_path)
     out_dir = Path(docs_dir)
     data_out = out_dir / "data"
-    icons_out = out_dir / "icons"
     data_out.mkdir(parents=True, exist_ok=True)
-    icons_out.mkdir(parents=True, exist_ok=True)
 
     sync_result = None
     if run_sync:
@@ -317,44 +371,8 @@ def build_static_site(
     )
     (data_out / "sg_toto_649_history.csv").write_text(db.export_csv(), encoding="utf-8")
 
-    # 2. Copy static frontend assets and rewrite /static/ paths to relative ./ paths for GitHub Pages
-    index_html = (STATIC_SRC_DIR / "index.html").read_text(encoding="utf-8")
-    index_html = (
-        index_html.replace('<html lang="en">', '<html lang="en" data-app-mode="static">')
-        .replace('href="/static/styles.css"', 'href="./styles.css"')
-        .replace('src="/static/app.js"', 'src="./app.js"')
-        .replace('href="/static/manifest.webmanifest"', 'href="./manifest.webmanifest"')
-        .replace('href="/api/export-csv"', 'href="./data/sg_toto_649_history.csv"')
-    )
-    (out_dir / "index.html").write_text(index_html, encoding="utf-8")
-    shutil.copyfile(STATIC_SRC_DIR / "styles.css", out_dir / "styles.css")
-    shutil.copyfile(STATIC_SRC_DIR / "app.js", out_dir / "app.js")
-
-    # 3. Write Android PWA manifest, service worker, icons, and .nojekyll
-    (out_dir / "manifest.webmanifest").write_text(json.dumps(MANIFEST_JSON, indent=2), encoding="utf-8")
-    (out_dir / "sw.js").write_text(SERVICE_WORKER_JS, encoding="utf-8")
-    (out_dir / ".nojekyll").write_text("", encoding="utf-8")
-    generate_pwa_icon(icons_out / "icon-192.png", 192)
-    generate_pwa_icon(icons_out / "icon-512.png", 512)
-
-    # Also keep manifest + icons in src/toto_ml/web/static so FastAPI local preview supports PWA too
-    (STATIC_SRC_DIR / "manifest.webmanifest").write_text(
-        json.dumps(
-            {
-                **MANIFEST_JSON,
-                "start_url": "/",
-                "scope": "/",
-                "icons": [
-                    {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-                    {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
-                ],
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-    generate_pwa_icon(STATIC_SRC_DIR / "icons" / "icon-192.png", 192)
-    generate_pwa_icon(STATIC_SRC_DIR / "icons" / "icon-512.png", 512)
+    # 2. Export frontend assets, PWA metadata, service worker, icons, and .nojekyll
+    export_static_frontend_assets(out_dir)
 
     return {
         "docs_dir": str(out_dir),
